@@ -235,7 +235,6 @@
     <div><input class="search-input" id="searchInput" type="text" placeholder="ابحث عن باقة (مثال: 60 شدة، 230 جوهرة، تيك توك)..." oninput="onSearchInput()" /></div>
     <div class="drawer-row">
       <div class="pill">الرصيد: <strong id="balanceText">0 ل.س</strong></div>
-      <div class="pill">1 $ = <strong id="rateLabel">15,000</strong> ل.س</div>
       <button class="btn-red" type="button" onclick="openTopup()">+ شحن رصيد</button>
     </div>
   </div>
@@ -572,7 +571,7 @@
       const bal = formatSyp(state.balanceSyp);
       balanceText.textContent = bal; userBalanceText.textContent = bal; stmtBalance.textContent = bal;
       userNameText.textContent = state.user.name || 'مستخدم DALILLAC'; userPhoneText.textContent = state.user.phone || '—'; userEmailText.textContent = state.user.email || '—';
-      stmtLastTopup.textContent = state.lastTopup || '—'; rateLabel.textContent = formatNum(state.rate);
+      stmtLastTopup.textContent = state.lastTopup || '—';
       renderProducts();
       ordersBody.innerHTML = state.orders.length ? state.orders.map((o, i) => {
         const rec = o.receiptDataUrl ? `<img class="thumb" src="${o.receiptDataUrl}" onclick="openFullReceipt('${o.receiptDataUrl}')" />` : (o.receiptName || '—');
