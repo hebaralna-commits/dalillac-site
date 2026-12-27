@@ -14,6 +14,66 @@
       padding-bottom: 84px;
     }
 
+    /* شاشة تسجيل الدخول / إنشاء حساب */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #f9fafb 0%, #f3f4f6 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 2000;
+    }
+    .auth-screen.open { display: flex; }
+    .auth-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 18px;
+      padding: 24px 20px;
+      border-top: 4px solid #dc2626;
+      border-inline: 1px solid #e5e7eb;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: #4b5563;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: #ffffff;
+      color: #dc2626;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .auth-note {
+      font-size: 11.5px;
+      color: #6b7280;
+      text-align: center;
+      margin-top: 12px;
+    }
+
     header {
       background-color: #ffffff;
       color: #111827;
@@ -319,6 +379,43 @@
 </head>
 <body>
 
+  <!-- شاشة تسجيل الدخول / إنشاء حساب -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">D</div>
+        <div class="brand">DALILLAC</div>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabRegister" onclick="switchAuthTab('register')">إنشاء حساب جديد</button>
+        <button type="button" class="auth-tab" id="tabLogin" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+      </div>
+
+      <form id="registerForm" onsubmit="handleRegister(event)">
+        <label>الاسم الكامل</label>
+        <input type="text" id="regName" placeholder="مثال: أحمد محمد" required />
+        <label>رقم الموبايل</label>
+        <input type="tel" id="regPhone" placeholder="مثال: 0937332519" required />
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="regEmail" placeholder="name@example.com" required />
+        <label>كلمة المرور</label>
+        <input type="password" id="regPass" placeholder="4 أحرف أو أرقام على الأقل" required />
+        <button type="submit" class="btn-red" style="width:100%;margin-top:14px;padding:10px;">إنشاء الحساب والدخول</button>
+      </form>
+
+      <form id="loginForm" style="display:none;" onsubmit="handleLogin(event)">
+        <label>رقم الموبايل أو البريد الإلكتروني</label>
+        <input type="text" id="loginIdentifier" placeholder="أدخل رقم الموبايل أو الإيميل" required />
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPass" placeholder="أدخل كلمة المرور" required />
+        <button type="submit" class="btn-red" style="width:100%;margin-top:14px;padding:10px;">دخول</button>
+      </form>
+
+      <div class="modal-msg" id="authMsg" style="text-align:center;"></div>
+      <div class="auth-note">بيانات الحساب تُحفظ محلياً في متصفحك.</div>
+    </div>
+  </div>
+
   <header>
     <div class="brand-wrap">
       <div class="brand-mark">D</div>
@@ -359,6 +456,7 @@
             </div>
             <div class="profile-actions">
               <button class="btn-light" type="button" onclick="openProfileModal()">تعديل البيانات</button>
+              <button class="btn-dark" type="button" onclick="logoutUser()">خروج</button>
               <button class="btn-red" type="button" onclick="openOffers()">العروض</button>
             </div>
           </div>
@@ -649,24 +747,88 @@
       }
     };
 
-    const savedRaw = JSON.parse(localStorage.getItem('dalillac_syp_v15') || '{"balanceSyp":0,"rate":15000,"orders":[],"ledger":[],"lastTopup":"","user":{"name":"مستخدم DALILLAC","phone":"0937332519","email":"user@dalillac.com"}}');
+    const savedRaw = JSON.parse(localStorage.getItem('dalillac_syp_v15') || '{"balanceSyp":0,"rate":15000,"orders":[],"ledger":[],"lastTopup":"","isLoggedIn":false,"user":{"name":"","phone":"","email":"","pass":""}}');
     let state = {
       balanceSyp: Number(savedRaw.balanceSyp) || 0,
       rate: Number(savedRaw.rate) > 0 ? Number(savedRaw.rate) : DEFAULT_RATE,
       orders: Array.isArray(savedRaw.orders) ? savedRaw.orders : [],
       ledger: Array.isArray(savedRaw.ledger) ? savedRaw.ledger : [],
       lastTopup: savedRaw.lastTopup || '',
+      isLoggedIn: Boolean(savedRaw.isLoggedIn),
       user: {
-        name: (savedRaw.user && savedRaw.user.name) || 'مستخدم DALILLAC',
-        phone: (savedRaw.user && savedRaw.user.phone) || '0937332519',
-        email: (savedRaw.user && savedRaw.user.email) || 'user@dalillac.com'
+        name: (savedRaw.user && savedRaw.user.name) || '',
+        phone: (savedRaw.user && savedRaw.user.phone) || '',
+        email: (savedRaw.user && savedRaw.user.email) || '',
+        pass: (savedRaw.user && savedRaw.user.pass) || ''
       }
     };
+
     let activeSection = 'شحن الألعاب';
     let activeSubCategory = 'ببجي موبايل';
     let offersOnly = false;
     let selectedPackage = null;
     let draftReceipt = { name: '', dataUrl: '' };
+
+    /* دوال تسجيل الدخول والحساب */
+    function switchAuthTab(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('tabRegister').classList.toggle('active', isReg);
+      document.getElementById('tabLogin').classList.toggle('active', !isReg);
+      document.getElementById('registerForm').style.display = isReg ? 'block' : 'none';
+      document.getElementById('loginForm').style.display = isReg ? 'none' : 'block';
+      document.getElementById('authMsg').textContent = '';
+    }
+
+    function checkAuthGate() {
+      const screen = document.getElementById('authScreen');
+      if (!state.isLoggedIn || !state.user.name) {
+        screen.classList.add('open');
+        if (state.user.pass) switchAuthTab('login');
+        else switchAuthTab('register');
+      } else {
+        screen.classList.remove('open');
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value.trim();
+      const msg = document.getElementById('authMsg');
+      if (pass.length < 4) {
+        msg.className = 'modal-msg err';
+        msg.textContent = 'كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل.';
+        return;
+      }
+      state.user = { name, phone, email, pass };
+      state.isLoggedIn = true;
+      saveAndRender();
+      checkAuthGate();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('loginIdentifier').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value.trim();
+      const msg = document.getElementById('authMsg');
+      const matchUser = id === (state.user.phone || '').toLowerCase() || id === (state.user.email || '').toLowerCase();
+      if (!state.user.pass || !matchUser || pass !== state.user.pass) {
+        msg.className = 'modal-msg err';
+        msg.textContent = 'بيانات الدخول غير صحيحة أو لا يوجد حساب مسجل على هذا الجهاز.';
+        return;
+      }
+      state.isLoggedIn = true;
+      saveAndRender();
+      checkAuthGate();
+    }
+
+    function logoutUser() {
+      state.isLoggedIn = false;
+      saveAndRender();
+      checkAuthGate();
+    }
 
     function formatNum(val) {
       const n = Number(val) || 0;
@@ -693,7 +855,7 @@
         msg.textContent = 'يرجى إدخال اسم المستخدم.';
         return;
       }
-      state.user = { name, phone: phone || '—', email: email || '—' };
+      state.user = { ...state.user, name, phone: phone || '—', email: email || '—' };
       saveAndRender();
       msg.className = 'modal-msg ok';
       msg.textContent = 'تم حفظ بيانات المستخدم.';
@@ -1005,9 +1167,9 @@
       document.getElementById('balanceText').textContent = balStr;
       document.getElementById('userBalanceText').textContent = balStr;
       document.getElementById('stmtBalance').textContent = balStr;
-      document.getElementById('userNameText').textContent = state.user.name;
-      document.getElementById('userPhoneText').textContent = state.user.phone;
-      document.getElementById('userEmailText').textContent = state.user.email;
+      document.getElementById('userNameText').textContent = state.user.name || 'مستخدم DALILLAC';
+      document.getElementById('userPhoneText').textContent = state.user.phone || '—';
+      document.getElementById('userEmailText').textContent = state.user.email || '—';
       document.getElementById('stmtLastTopup').textContent = state.lastTopup || '—';
       document.getElementById('rateLabel').textContent = formatNum(state.rate);
       document.getElementById('rateInput').value = state.rate;
@@ -1040,6 +1202,7 @@
     function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); }
 
     saveAndRender();
+    checkAuthGate();
   </script>
 </body>
 </html>
