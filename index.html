@@ -77,6 +77,25 @@
     .icon-btn:hover, .bal-pill:hover { border-color: var(--red); }
     .bal-pill strong { color: var(--green); }
 
+    .logo-slot {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 2px solid var(--red);
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .search-bar-top {
       max-width: 960px;
       margin: 10px auto 0;
@@ -301,6 +320,9 @@
         <div class="brand-pill">DALILLAC</div>
       </div>
       <div class="top-actions">
+        <div class="logo-slot" title="DALILLAC">
+          <img src="logo.png" alt="شعار DALILLAC" />
+        </div>
         <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="بحث" title="بحث">🔍</button>
         <button id="refreshBtn" class="bal-pill" type="button" title="تحديث الرصيد من المدير">
           الرصيد <strong id="topBalance">0 SYP</strong>
