@@ -115,6 +115,54 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
+    .shamcash-box {
+      background: var(--card);
+      border: 1px dashed rgba(34, 197, 94, 0.55);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .shamcash-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .shamcash-code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #4ade80;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      user-select: all;
+      word-break: break-all;
+    }
+    body.light .shamcash-code { color: #166534; }
+    .copy-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--green); }
+    .unverified-note {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    body.light .unverified-note { color: #92400e; }
+
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
     .chip-btn.active { background: var(--red); border-color: var(--red); color: #ffffff; }
@@ -305,12 +353,18 @@
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">دفعة شحن رصيد</h2>
+      <div id="shamcashSection" class="shamcash-box hidden">
+        <div class="shamcash-label">كود شام كاش</div>
+        <div id="shamcashCode" class="shamcash-code">2b160028cfdbb7e5947e36daa84415ab</div>
+        <button id="copyShamcashBtn" class="copy-btn" type="button">نسخ الكود</button>
+      </div>
+      <div id="unverifiedTopupNote" class="unverified-note hidden">
+        الشحن عبر شام كاش متاح فقط للحسابات الموثقة. يمكنك الشحن نقداً في المحل أو التواصل مع الإدارة لتوثيق حسابك.
+      </div>
       <form id="topupForm" class="auth-form">
         <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" required />
         <select id="topupMethod" required>
-          <option value="شام كاش">شام كاش</option>
-          <option value="بيمو">بيمو</option>
-          <option value="USDT">USDT</option>
+          <option id="shamcashOption" value="شام كاش">شام كاش</option>
           <option value="نقداً في المحل">نقداً في المحل</option>
         </select>
         <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (اختياري)" />
@@ -339,6 +393,7 @@
     const SESSION_KEY = 'dalillac_customer_session';
     const ACTIVITY_KEY = 'dalillac_customer_activity';
     const THEME_KEY = 'dalillac_theme';
+    const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
     const CATEGORIES = [
       { tag: 'قسم الألعاب', big: 'GAMES', title: 'شحن الألعاب' },
@@ -370,6 +425,11 @@
     const orderMsg = document.getElementById('orderMsg');
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
+    const topupMethodEl = document.getElementById('topupMethod');
+    const shamcashOptionEl = document.getElementById('shamcashOption');
+    const shamcashSectionEl = document.getElementById('shamcashSection');
+    const unverifiedTopupNoteEl = document.getElementById('unverifiedTopupNote');
+    const copyShamcashBtn = document.getElementById('copyShamcashBtn');
     const topupMsg = document.getElementById('topupMsg');
     const infoModal = document.getElementById('infoModal');
 
@@ -642,14 +702,48 @@
       orderModal.classList.add('open');
     };
 
+    function syncTopupMethods(isVerified) {
+      shamcashOptionEl.hidden = !isVerified;
+      shamcashOptionEl.disabled = !isVerified;
+      shamcashSectionEl.classList.toggle('hidden', !isVerified);
+      unverifiedTopupNoteEl.classList.toggle('hidden', isVerified);
+      if (isVerified) {
+        topupMethodEl.value = 'شام كاش';
+      } else if (topupMethodEl.value === 'شام كاش') {
+        topupMethodEl.value = 'نقداً في المحل';
+      }
+    }
+
     function openTopup() {
-      if (!loadSession()) {
+      const s = loadSession();
+      if (!s || !s.customer) {
         setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err');
         return;
       }
+      syncTopupMethods(Boolean(s.customer.verified));
+      copyShamcashBtn.textContent = 'نسخ الكود';
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     }
+
+    copyShamcashBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(SHAMCASH_CODE);
+        } else {
+          const tmp = document.createElement('textarea');
+          tmp.value = SHAMCASH_CODE;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+        }
+        copyShamcashBtn.textContent = 'تم النسخ ✓';
+        setMsg(topupMsg, 'تم نسخ كود شام كاش.', 'ok');
+      } catch {
+        setMsg(topupMsg, 'تعذر النسخ تلقائياً، انسخ الكود يدوياً.', 'err');
+      }
+    });
 
     document.querySelectorAll('#statusFilters .chip-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -774,11 +868,16 @@
       e.preventDefault();
       const s = loadSession();
       if (!s || !s.customer) return;
+      const isVerified = Boolean(s.customer.verified);
       const amount = Number(document.getElementById('topupAmount').value);
       const method = document.getElementById('topupMethod').value;
       const ref = document.getElementById('topupRef').value.trim();
       if (!Number.isFinite(amount) || amount <= 0) {
         setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err');
+        return;
+      }
+      if (method === 'شام كاش' && !isVerified) {
+        setMsg(topupMsg, 'الشحن عبر شام كاش متاح فقط للحسابات الموثقة.', 'err');
         return;
       }
       setMsg(topupMsg, 'جاري الإرسال...');
@@ -807,6 +906,7 @@
         });
         saveActivity(store);
         topupForm.reset();
+        syncTopupMethods(isVerified);
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) {
         setMsg(topupMsg, 'خطأ: ' + err.message, 'err');
