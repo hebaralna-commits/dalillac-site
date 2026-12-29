@@ -4,290 +4,280 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DALILLAC | لوحة المدير</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-    body { background: #f4f5f7; color: #1f2937; padding: 18px 4% 40px; max-width: 1080px; margin: 0 auto; }
-    header { background: #fff; border-bottom: 2px solid #e50914; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; }
-    .brand-mark { width: 34px; height: 34px; background: #e50914; color: #fff; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
-    .card { background: #fff; border: 1px solid #e5e7eb; border-top: 4px solid #dc2626; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04); }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; align-items: center; }
-    input { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fff; color: #111827; }
-    button { border: none; padding: 8px 13px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
-    .btn-red { background: #dc2626; color: #fff; }
-    .btn-dark { background: #1f2937; color: #fff; }
-    .btn-light { background: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; }
-    .btn-ok { background: #15803d; color: #fff; }
-    .btn-wa { background: #22c55e; color: #fff; }
-    .pill { background: #f9fafb; border: 1px solid #e5e7eb; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; }
-    .table-wrap { overflow-x: auto; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { padding: 10px; border-bottom: 1px solid #f1f5f9; text-align: right; vertical-align: middle; }
-    th { background: #f8fafc; font-weight: 800; color: #334155; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .msg { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #15803d; }
-    .err { color: #b91c1c; }
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --dark: #1f2937;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--red);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    h1, h2 { margin: 0 0 12px; font-size: 18px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: center; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      background: var(--dark);
+    }
+    button.red { background: var(--red); }
+    button.red:hover { background: var(--red-dark); }
+    button.green { background: var(--green); }
+    button.ghost { background: #e5e7eb; color: #111827; }
+    .status { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .status.ok { color: var(--green); font-weight: 700; }
+    .status.err { color: var(--red); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; vertical-align: middle; }
+    th { background: #f9fafb; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mini-input { width: 120px; padding: 6px 8px; font-size: 12px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand-wrap">
-      <div class="brand-mark">D</div>
-      <div>
-        <h1 style="font-size:18px;font-weight:800;">لوحة المدير — DALILLAC</h1>
-        <div style="font-size:12px;color:#6b7280;">مرتبط بقاعدة Google Sheets عبر Apps Script</div>
+  <div class="wrap">
+    <div class="card">
+      <h2>إعدادات الاتصال (ADMIN_TOKEN)</h2>
+      <div class="row">
+        <input id="apiUrl" type="url" placeholder="رابط Google Apps Script (/exec)" />
+        <input id="adminToken" type="password" placeholder="أدخل ADMIN_TOKEN" />
+        <button id="syncBtn" type="button">مزامنة وتحديث من الجدول</button>
+      </div>
+      <div id="connStatus" class="status">جاهز للمزامنة</div>
+    </div>
+
+    <div class="card">
+      <h2>إضافة عميل جديد</h2>
+      <form id="addCustomerForm" class="row">
+        <input id="custName" type="text" placeholder="اسم العميل" required />
+        <input id="custPhone" type="tel" placeholder="رقم الهاتف (مثال: 0999320884)" required />
+        <input id="custGmail" type="email" placeholder="البريد Gmail (مثال: name@gmail.com)" required />
+        <input id="custPassword" type="password" placeholder="كلمة المرور" required />
+        <button class="red" type="submit">+ إضافة عميل</button>
+      </form>
+      <div id="formStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>قائمة العملاء والأرصدة</h2>
+      <div class="row">
+        <input id="searchInput" type="search" placeholder="بحث بالاسم أو الرقم أو Gmail..." />
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>رقم الهاتف</th>
+              <th>Gmail</th>
+              <th>الرصيد الحالي</th>
+              <th>مبلغ الشحن / الخصم</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody"></tbody>
+        </table>
       </div>
     </div>
-    <div class="pill">سعر الصرف الحالي: 1 $ = <strong id="rateBadge">15,000</strong> ل.س</div>
-  </header>
-
-  <section class="card">
-    <h2 style="font-size:16px;font-weight:800;">إعدادات الاتصال (ADMIN_TOKEN)</h2>
-    <div class="row">
-      <input type="password" id="adminToken" placeholder="أدخل ADMIN_TOKEN المطابق لـ Script Properties" oninput="saveToken()" />
-      <button class="btn-dark" type="button" onclick="syncAll()">مزامنة وتحديث من الجدول</button>
-    </div>
-    <div class="msg" id="syncMsg"></div>
-  </section>
-
-  <section class="card">
-    <h2 style="font-size:16px;font-weight:800;">تحديد سعر الصرف (للمدير فقط)</h2>
-    <div class="row">
-      <input type="number" id="rateInput" min="1" step="any" placeholder="سعر الصرف (ل.س)" />
-      <button class="btn-dark" type="button" onclick="saveRate()">حفظ سعر الصرف</button>
-      <button class="btn-light" type="button" onclick="resetRate()">استعادة 15,000</button>
-    </div>
-    <div class="msg" id="rateMsg"></div>
-  </section>
-
-  <section class="card">
-    <h2 style="font-size:16px;font-weight:800;">إضافة عميل جديد</h2>
-    <div class="row">
-      <input type="text" id="cName" placeholder="اسم العميل" />
-      <input type="tel" id="cPhone" placeholder="رقم الموبايل (مثال: 0937332519)" />
-      <input type="number" id="cBal" placeholder="رصيد ابتدائي (ل.س)" value="0" min="0" />
-      <button class="btn-red" type="button" onclick="addCustomer()">+ إضافة عميل</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <h2 style="font-size:16px;font-weight:800;">قائمة العملاء والأرصدة</h2>
-      <input type="text" id="searchCustomer" placeholder="بحث بالاسم أو الرقم..." oninput="renderCustomers()" style="max-width:260px;" />
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>الاسم</th>
-            <th>رقم الموبايل</th>
-            <th>الرصيد الحالي</th>
-            <th>مبلغ الشحن / الخصم</th>
-            <th>إجراءات</th>
-          </tr>
-        </thead>
-        <tbody id="customersBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 style="font-size:16px;font-weight:800;">سجل حركات الشحن والخصم</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>العميل</th>
-            <th>النوع</th>
-            <th>المبلغ (ل.س)</th>
-            <th>الرصيد بعد العملية</th>
-          </tr>
-        </thead>
-        <tbody id="logsBody"></tbody>
-      </table>
-    </div>
-  </section>
+  </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
-    const DEFAULT_RATE = 15000;
-    const TOKEN_KEY = 'dalillac_admin_token';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
+    const STORAGE_KEY_API = 'dalillac_api_url';
+    const STORAGE_KEY_TOKEN = 'dalillac_admin_token';
 
-    let rate = DEFAULT_RATE;
+    const apiUrlEl = document.getElementById('apiUrl');
+    const adminTokenEl = document.getElementById('adminToken');
+    const connStatusEl = document.getElementById('connStatus');
+    const formStatusEl = document.getElementById('formStatus');
+    const customersBodyEl = document.getElementById('customersBody');
+    const searchInputEl = document.getElementById('searchInput');
+
     let customers = [];
-    let logs = [];
 
-    document.getElementById('adminToken').value = localStorage.getItem(TOKEN_KEY) || '';
+    function getApiUrl() {
+      return (apiUrlEl.value || localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL).trim();
+    }
+    function getToken() {
+      return (adminTokenEl.value || localStorage.getItem(STORAGE_KEY_TOKEN) || '').trim();
+    }
+    function setStatus(el, msg, type = '') {
+      el.textContent = msg;
+      el.className = 'status ' + type;
+    }
 
-    function fmt(n) { return (Number(n) || 0).toLocaleString('en-US'); }
-    function getToken() { return (document.getElementById('adminToken').value || '').trim(); }
-    function saveToken() { localStorage.setItem(TOKEN_KEY, getToken()); }
-
-    function setMsg(id, text, isError = false) {
-      const el = document.getElementById(id);
-      el.textContent = text;
-      el.className = isError ? 'msg err' : 'msg';
+    async function apiGet(action = 'bootstrap') {
+      const url = new URL(getApiUrl());
+      url.searchParams.set('action', action);
+      const res = await fetch(url.toString(), { method: 'GET' });
+      return res.json();
     }
 
     async function apiPost(payload) {
-      const res = await fetch(API_URL, {
+      const res = await fetch(getApiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ ...payload, token: getToken() })
       });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'فشل تنفيذ الطلب في Apps Script');
-      return data;
-    }
-
-    async function syncAll() {
-      try {
-        setMsg('syncMsg', 'جاري المزامنة مع Google Sheets...');
-        const res = await fetch(`${API_URL}?action=bootstrap`);
-        const data = await res.json();
-        if (data.rate) rate = Number(data.rate) || DEFAULT_RATE;
-        if (Array.isArray(data.customers)) {
-          customers = data.customers.map((c, i) => ({
-            id: c.phone || i,
-            name: c.name || '',
-            phone: String(c.phone || ''),
-            balanceSyp: Number(c.balance) || 0
-          }));
-        }
-        if (Array.isArray(data.logs)) logs = data.logs;
-        renderRate();
-        renderCustomers();
-        renderLogs();
-        setMsg('syncMsg', 'تمت المزامنة بنجاح.');
-      } catch (err) {
-        setMsg('syncMsg', `تعذر المزامنة: ${err.message}`, true);
-      }
-    }
-
-    function renderRate() {
-      document.getElementById('rateBadge').textContent = fmt(rate);
-      document.getElementById('rateInput').value = rate;
-    }
-
-    async function saveRate() {
-      const val = parseFloat(document.getElementById('rateInput').value);
-      if (!Number.isFinite(val) || val <= 0) return alert('أدخل سعر صرف صحيحاً أكبر من 0.');
-      try {
-        await apiPost({ action: 'set_rate', rate: val });
-        rate = val;
-        renderRate();
-        setMsg('rateMsg', `تم حفظ سعر الصرف: 1 $ = ${fmt(rate)} ل.س`);
-      } catch (err) {
-        setMsg('rateMsg', err.message, true);
-      }
-    }
-
-    function resetRate() {
-      document.getElementById('rateInput').value = DEFAULT_RATE;
-      saveRate();
-    }
-
-    async function addCustomer() {
-      const name = document.getElementById('cName').value.trim();
-      const phone = document.getElementById('cPhone').value.trim();
-      const bal = Math.max(0, Number(document.getElementById('cBal').value) || 0);
-      if (!name || !phone) return alert('يرجى إدخال اسم العميل ورقم الموبايل.');
-      try {
-        await apiPost({ action: 'upsert_customer', name, phone, balance: bal, currency: 'SYP', status: 'active' });
-        document.getElementById('cName').value = '';
-        document.getElementById('cPhone').value = '';
-        document.getElementById('cBal').value = '0';
-        await syncAll();
-      } catch (err) {
-        setMsg('syncMsg', err.message, true);
-      }
-    }
-
-    async function adjustBalance(index, sign) {
-      const input = document.getElementById('amt_' + index);
-      const amt = Number(input.value);
-      if (!Number.isFinite(amt) || amt <= 0) return alert('أدخل مبلغاً صحيحاً.');
-      const c = customers[index];
-      try {
-        await apiPost({
-          action: 'adjust_balance',
-          phone: c.phone,
-          delta: sign * amt,
-          type: sign > 0 ? 'شحن رصيد' : 'خصم رصيد'
-        });
-        await syncAll();
-      } catch (err) {
-        setMsg('syncMsg', err.message, true);
-      }
-    }
-
-    function notifyWhatsApp(index) {
-      const c = customers[index];
-      const digits = c.phone.replace(/\D/g, '');
-      const waPhone = digits.startsWith('09') ? '963' + digits.slice(1) : digits;
-      const msg = `مرحباً ${c.name}، تم تحديث رصيدك في DALILLAC ليصبح: ${fmt(c.balanceSyp)} ل.س.`;
-      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    async function removeCustomer(index) {
-      if (!confirm('هل تريد حذف هذا العميل من القائمة؟')) return;
-      const c = customers[index];
-      try {
-        await apiPost({ action: 'delete_customer', phone: c.phone });
-        await syncAll();
-      } catch (err) {
-        setMsg('syncMsg', err.message, true);
-      }
+      return res.json();
     }
 
     function renderCustomers() {
-      const q = (document.getElementById('searchCustomer').value || '').trim().toLowerCase();
-      const filtered = customers
-        .map((c, idx) => ({ c, idx }))
-        .filter(({ c }) => !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
+      const q = (searchInputEl.value || '').trim().toLowerCase();
+      const filtered = customers.filter(c =>
+        String(c.name || '').toLowerCase().includes(q) ||
+        String(c.phone || '').toLowerCase().includes(q) ||
+        String(c.gmail || c.email || '').toLowerCase().includes(q)
+      );
 
-      const body = document.getElementById('customersBody');
-      if (!filtered.length) {
-        body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;">لا يوجد عملاء مطابقون</td></tr>';
-        return;
-      }
-      body.innerHTML = filtered.map(({ c, idx }) => `
-        <tr>
-          <td><strong>${c.name}</strong></td>
-          <td dir="ltr">${c.phone}</td>
-          <td style="color:#b91c1c;font-weight:800;">${fmt(c.balanceSyp)} ل.س</td>
-          <td><input type="number" id="amt_${idx}" placeholder="مبلغ ل.س" min="1" style="width:130px;" /></td>
-          <td>
-            <div class="actions">
-              <button class="btn-ok" type="button" onclick="adjustBalance(${idx}, 1)">+ شحن</button>
-              <button class="btn-red" type="button" onclick="adjustBalance(${idx}, -1)">- خصم</button>
-              <button class="btn-wa" type="button" onclick="notifyWhatsApp(${idx})">واتساب</button>
-              <button class="btn-light" type="button" onclick="removeCustomer(${idx})">حذف</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
+      customersBodyEl.innerHTML = filtered.map(c => {
+        const gmail = c.gmail || c.email || '';
+        const bal = Number(c.balance || 0);
+        return `
+          <tr data-phone="${encodeURIComponent(c.phone)}">
+            <td>${escapeHtml(c.name || '')}</td>
+            <td>${escapeHtml(c.phone || '')}</td>
+            <td>${escapeHtml(gmail)}</td>
+            <td><strong>${bal.toLocaleString('en-US')}</strong> ${escapeHtml(c.currency || 'ل.س')}</td>
+            <td><input class="mini-input delta-input" type="number" step="any" placeholder="مبلغ الشحن / الخصم" /></td>
+            <td>
+              <div class="actions">
+                <button class="green" type="button" onclick="adjustCustomer('${escapeJs(c.phone)}', 1)">+ شحن</button>
+                <button class="red" type="button" onclick="adjustCustomer('${escapeJs(c.phone)}', -1)">- خصم</button>
+                <button class="ghost" type="button" onclick="deleteCustomer('${escapeJs(c.phone)}')">حذف</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6">لا يوجد عملاء مطابقون</td></tr>';
     }
 
-    function renderLogs() {
-      const body = document.getElementById('logsBody');
-      if (!logs.length) {
-        body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#6b7280;">لا توجد حركات مسجلة</td></tr>';
-        return;
-      }
-      body.innerHTML = logs.slice(0, 50).map(l => `
-        <tr>
-          <td>${l.customer || ''}</td>
-          <td>${l.type || ''}</td>
-          <td style="color:${Number(l.amount) >= 0 ? '#15803d' : '#b91c1c'};font-weight:800;">${Number(l.amount) >= 0 ? '+' : ''}${fmt(l.amount)} ل.س</td>
-          <td>${fmt(l.after)} ل.س</td>
-        </tr>
-      `).join('');
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeJs(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
-    renderRate();
-    syncAll();
+    async function syncFromSheet() {
+      localStorage.setItem(STORAGE_KEY_API, getApiUrl());
+      localStorage.setItem(STORAGE_KEY_TOKEN, getToken());
+      setStatus(connStatusEl, 'جاري المزامنة...');
+      try {
+        const data = await apiGet('bootstrap');
+        if (!data || !data.ok) {
+          setStatus(connStatusEl, (data && data.error) || 'فشلت المزامنة', 'err');
+          return;
+        }
+        customers = Array.isArray(data.customers) ? data.customers : [];
+        renderCustomers();
+        setStatus(connStatusEl, 'تمت المزامنة بنجاح.', 'ok');
+      } catch (err) {
+        setStatus(connStatusEl, 'خطأ في الاتصال: ' + err.message, 'err');
+      }
+    }
+
+    document.getElementById('addCustomerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const gmail = document.getElementById('custGmail').value.trim().toLowerCase();
+      const password = document.getElementById('custPassword').value;
+
+      setStatus(formStatusEl, 'جاري حفظ العميل...');
+      try {
+        const res = await apiPost({
+          action: 'upsert_customer',
+          name,
+          phone,
+          gmail,
+          email: gmail,
+          password,
+          balance: 0
+        });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'تعذر حفظ العميل', 'err');
+          return;
+        }
+        e.target.reset();
+        setStatus(formStatusEl, 'تمت إضافة العميل بنجاح.', 'ok');
+        await syncFromSheet();
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ: ' + err.message, 'err');
+      }
+    });
+
+    window.adjustCustomer = async function(phone, sign) {
+      const row = customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(phone)}"]`);
+      const val = Number(row && row.querySelector('.delta-input') ? row.querySelector('.delta-input').value : 0);
+      if (!Number.isFinite(val) || val <= 0) {
+        setStatus(formStatusEl, 'أدخل مبلغاً أكبر من صفر أولاً.', 'err');
+        return;
+      }
+      const delta = sign * val;
+      try {
+        const res = await apiPost({
+          action: 'adjust_balance',
+          phone,
+          delta,
+          type: sign > 0 ? 'شحن رصيد' : 'خصم رصيد'
+        });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'فشل تعديل الرصيد', 'err');
+          return;
+        }
+        await syncFromSheet();
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ: ' + err.message, 'err');
+      }
+    };
+
+    window.deleteCustomer = async function(phone) {
+      if (!confirm('هل أنت متأكد من حذف العميل؟')) return;
+      try {
+        const res = await apiPost({ action: 'delete_customer', phone });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'فشل الحذف', 'err');
+          return;
+        }
+        await syncFromSheet();
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ: ' + err.message, 'err');
+      }
+    };
+
+    document.getElementById('syncBtn').addEventListener('click', syncFromSheet);
+    searchInputEl.addEventListener('input', renderCustomers);
+
+    apiUrlEl.value = DEFAULT_API_URL;
+    localStorage.setItem(STORAGE_KEY_API, DEFAULT_API_URL);
+    adminTokenEl.value = localStorage.getItem(STORAGE_KEY_TOKEN) || '';
+    syncFromSheet();
   </script>
 </body>
 </html>
