@@ -15,16 +15,26 @@
       --red: #dc2626;
       --red-dark: #991b1b;
       --green: #22c55e;
+      --drawer-bg: #0d111a;
+    }
+    body.light {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --drawer-bg: #ffffff;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
 
     /* Top Bar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: #090b10;
+      background: var(--bg);
       border-bottom: 3px solid var(--red);
       padding: 10px 14px;
     }
@@ -34,28 +44,28 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
+    .right-group { display: flex; align-items: center; gap: 8px; }
     .brand-pill {
       direction: ltr;
       unicode-bidi: isolate;
       background: var(--red);
       color: #ffffff;
       border-radius: 12px;
-      padding: 7px 14px;
+      padding: 7px 13px;
       font-weight: 900;
-      font-size: 16px;
-      letter-spacing: 0.8px;
+      font-size: 15px;
+      letter-spacing: 0.7px;
       white-space: nowrap;
-      flex-shrink: 0;
     }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn, .bal-pill {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 12px;
-      padding: 8px 12px;
+      padding: 8px 11px;
       font-size: 13px;
       font-weight: 800;
       cursor: pointer;
@@ -64,8 +74,15 @@
       gap: 6px;
       white-space: nowrap;
     }
-    .bal-pill strong { color: var(--green); }
     .icon-btn:hover, .bal-pill:hover { border-color: var(--red); }
+    .bal-pill strong { color: var(--green); }
+
+    .search-bar-top {
+      max-width: 960px;
+      margin: 10px auto 0;
+      display: none;
+    }
+    .search-bar-top.open { display: block; }
 
     .wrap { max-width: 960px; margin: 14px auto 32px; padding: 0 12px; display: grid; gap: 14px; }
 
@@ -125,7 +142,6 @@
     }
     .banner h1 { margin: 0; font-size: 21px; font-weight: 900; color: #ffffff; }
     .banner .btn { background: #090b10; border: 1px solid rgba(255,255,255,0.22); }
-    .banner .btn:hover { background: #181c26; }
 
     /* Account Strip */
     .account-strip {
@@ -141,7 +157,7 @@
       gap: 10px;
     }
     .acc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
-    .acc-meta span strong { color: #ffffff; }
+    .acc-meta span strong { color: var(--text); }
 
     /* Categories 2-col Grid */
     .cats-grid {
@@ -182,14 +198,70 @@
       margin-bottom: 6px;
     }
     .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
-    .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; color: #ffffff; }
+    .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
 
-    .msg { font-size: 13px; color: var(--muted); }
-    .msg.ok { color: var(--green); font-weight: 800; }
-    .msg.err { color: #f87171; font-weight: 800; }
-    .hidden { display: none; }
+    /* Drawer (Settings Menu) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      justify-content: flex-start;
+      z-index: 60;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(340px, 88vw);
+      height: 100%;
+      background: var(--drawer-bg);
+      border-left: 2px solid var(--red);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .drawer-bal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .drawer-bal small { color: var(--muted); display: block; font-weight: 700; }
+    .drawer-bal strong { font-size: 22px; color: var(--green); font-weight: 900; }
+    .drawer-section-title { font-size: 12px; font-weight: 900; color: var(--red); margin-top: 4px; }
+    .drawer-item {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-item:hover, .drawer-item.active {
+      background: var(--card);
+      border-color: var(--border);
+    }
+    .drawer-footer {
+      margin-top: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
 
-    /* Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -198,7 +270,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 70;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -214,18 +286,29 @@
     }
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+    .msg { font-size: 13px; color: var(--muted); }
+    .msg.ok { color: var(--green); font-weight: 800; }
+    .msg.err { color: #f87171; font-weight: 800; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand-pill">DALILLAC</div>
+      <div class="right-group">
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">⚙️</button>
+        <div class="brand-pill">DALILLAC</div>
+      </div>
       <div class="top-actions">
+        <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="بحث" title="بحث">🔍</button>
         <button id="refreshBtn" class="bal-pill" type="button" title="تحديث الرصيد من المدير">
           الرصيد <strong id="topBalance">0 SYP</strong>
         </button>
-        <button id="logoutBtn" class="icon-btn hidden" type="button">خروج</button>
       </div>
+    </div>
+    <div id="topSearchWrap" class="search-bar-top">
+      <input id="searchCat" type="search" placeholder="ابحث عن قسم أو خدمة..." />
     </div>
   </header>
 
@@ -266,13 +349,46 @@
       <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
     </section>
 
-    <section class="panel" style="padding:10px 12px;">
-      <input id="searchCat" type="search" placeholder="ابحث عن قسم أو خدمة..." />
-    </section>
-
     <section id="catsGrid" class="cats-grid"></section>
   </main>
 
+  <!-- Settings Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop">
+    <aside class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:16px; font-weight:900;">القائمة والإعدادات</strong>
+        <button id="closeDrawerBtn" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="drawer-bal">
+        <small>الرصيد</small>
+        <strong id="drawerBalance">0 SYP</strong>
+      </div>
+
+      <div class="drawer-section-title">القائمة الرئيسية</div>
+      <button class="drawer-item active" type="button" onclick="drawerAction('products')">المنتجات <span>⊞</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('orders')">طلباتي <span>☰</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('topup')">شحن الحساب <span>💳</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('payments')">دفعاتي <span>🧾</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('statement')">البيان المالي <span>📄</span></button>
+
+      <div class="drawer-section-title">الإعدادات</div>
+      <button class="drawer-item" type="button" onclick="drawerAction('contact')">تواصل معنا <span>💬</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('notifications')">الإشعارات <span>🔔</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('password')">تغيير كلمة المرور <span>🔑</span></button>
+      <button class="drawer-item" type="button" onclick="drawerAction('logout')">خروج <span>↪</span></button>
+
+      <div id="themeToggle" class="drawer-footer">
+        <div>
+          <div style="font-weight:900; font-size:14px;">تغيير الثيم</div>
+          <small id="themeLabel" style="color:var(--muted);">الوضع الليلي</small>
+        </div>
+        <span id="themeIcon" style="font-size:20px;">🌙</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Topup Modal -->
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">طلب إضافة رصيد</h2>
@@ -294,9 +410,21 @@
     </div>
   </div>
 
+  <!-- Info Modal -->
+  <div id="infoModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="infoTitle"></h2>
+      <p id="infoBody" style="margin:0; font-size:14px; color:var(--muted); line-height:1.6;"></p>
+      <div class="modal-actions">
+        <button id="closeInfoBtn" class="btn" type="button">حسناً</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
+    const THEME_KEY = 'dalillac_theme';
 
     const CATEGORIES = [
       { tag: 'قسم الألعاب', big: 'GAMES', title: 'شحن الألعاب' },
@@ -309,15 +437,26 @@
 
     const catsGrid = document.getElementById('catsGrid');
     const searchCat = document.getElementById('searchCat');
+    const topSearchWrap = document.getElementById('topSearchWrap');
     const authSection = document.getElementById('authSection');
     const accountStrip = document.getElementById('accountStrip');
     const authMsg = document.getElementById('authMsg');
     const accountMsg = document.getElementById('accountMsg');
     const topBalance = document.getElementById('topBalance');
-    const logoutBtn = document.getElementById('logoutBtn');
+    const drawerBalance = document.getElementById('drawerBalance');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMsg = document.getElementById('topupMsg');
+    const infoModal = document.getElementById('infoModal');
+
+    function applyTheme(mode) {
+      const isLight = mode === 'light';
+      document.body.classList.toggle('light', isLight);
+      document.getElementById('themeLabel').textContent = isLight ? 'الوضع الفاتح' : 'الوضع الليلي';
+      document.getElementById('themeIcon').textContent = isLight ? '☀️' : '🌙';
+      localStorage.setItem(THEME_KEY, mode);
+    }
 
     function setMsg(el, text, type = '') {
       el.textContent = text;
@@ -339,6 +478,12 @@
       return res.json();
     }
 
+    function showInfo(title, body) {
+      document.getElementById('infoTitle').textContent = title;
+      document.getElementById('infoBody').textContent = body;
+      infoModal.classList.add('open');
+    }
+
     function renderCategories() {
       const q = (searchCat.value || '').trim().toLowerCase();
       const list = CATEGORIES.filter(c => c.title.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q));
@@ -357,18 +502,18 @@
       if (!customer) {
         authSection.classList.remove('hidden');
         accountStrip.classList.add('hidden');
-        logoutBtn.classList.add('hidden');
         topBalance.textContent = '0 SYP';
+        drawerBalance.textContent = '0 SYP';
         return;
       }
       authSection.classList.add('hidden');
       accountStrip.classList.remove('hidden');
-      logoutBtn.classList.remove('hidden');
       document.getElementById('accName').textContent = customer.name || '—';
       document.getElementById('accPhone').textContent = customer.phone || '—';
       document.getElementById('accGmail').textContent = customer.gmail || customer.email || '—';
-      const bal = Number(customer.balance || 0);
-      topBalance.textContent = `${bal.toLocaleString('en-US')} ${customer.currency || 'SYP'}`;
+      const balText = `${Number(customer.balance || 0).toLocaleString('en-US')} ${customer.currency || 'SYP'}`;
+      topBalance.textContent = balText;
+      drawerBalance.textContent = balText;
     }
 
     async function verifyAndRefresh(phone, password, silent = false) {
@@ -386,6 +531,33 @@
       return true;
     }
 
+    window.drawerAction = function(type) {
+      drawerBackdrop.classList.remove('open');
+      if (type === 'products') {
+        catsGrid.scrollIntoView({ behavior: 'smooth' });
+      } else if (type === 'topup') {
+        openTopup();
+      } else if (type === 'logout') {
+        clearSession();
+        renderAccount(null);
+        setMsg(authMsg, 'تم تسجيل الخروج.');
+      } else if (type === 'contact') {
+        showInfo('تواصل معنا', 'واتساب DALILLAC: 0937332519 / 0998361621 — حمص / الأرمن / جانب حلويات الحوراني.');
+      } else if (type === 'password') {
+        showInfo('تغيير كلمة المرور', 'لتعديل كلمة المرور أو تحديث بيانات الحساب، يرجى التواصل مع الإدارة لتحديثها في لوحة المدير.');
+      } else if (type === 'orders') {
+        showInfo('طلباتي', 'يتم تسجيل طلبات الشحن والخدمات في سجل النظام ومراجعتها من لوحة المدير.');
+      } else if (type === 'payments') {
+        showInfo('دفعاتي', 'طرق الدفع المعتمدة: شام كاش، بيمو، USDT، أو نقداً في المحل.');
+      } else if (type === 'statement') {
+        const s = loadSession();
+        const bal = s && s.customer ? `${Number(s.customer.balance || 0).toLocaleString('en-US')} ${s.customer.currency || 'SYP'}` : '0 SYP';
+        showInfo('البيان المالي', `الرصيد الحالي المعتمد في الجدول: ${bal}`);
+      } else if (type === 'notifications') {
+        showInfo('الإشعارات', 'اضغط على الرصيد في الأعلى لمزامنة آخر تحديث من لوحة المدير.');
+      }
+    };
+
     window.openTopupWithNote = function(title) {
       if (!loadSession()) {
         setMsg(authMsg, 'سجل دخولك أولاً لإرسال طلب شحن أو خدمة.', 'err');
@@ -396,6 +568,28 @@
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     };
+
+    function openTopup() {
+      if (!loadSession()) {
+        setMsg(authMsg, 'سجل دخولك أولاً لإضافة رصيد.', 'err');
+        authSection.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      setMsg(topupMsg, '');
+      topupModal.classList.add('open');
+    }
+
+    document.getElementById('settingsBtn').addEventListener('click', () => drawerBackdrop.classList.add('open'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => drawerBackdrop.classList.remove('open'));
+    drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.remove('open'); });
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+    });
+
+    document.getElementById('searchToggleBtn').addEventListener('click', () => {
+      topSearchWrap.classList.toggle('open');
+      if (topSearchWrap.classList.contains('open')) searchCat.focus();
+    });
 
     document.getElementById('tabLogin').addEventListener('click', () => {
       document.getElementById('tabLogin').classList.add('active');
@@ -450,23 +644,9 @@
       catch (err) { setMsg(accountMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
-    logoutBtn.addEventListener('click', () => {
-      clearSession();
-      renderAccount(null);
-      setMsg(authMsg, 'تم تسجيل الخروج.');
-    });
-
-    function openTopup() {
-      if (!loadSession()) {
-        setMsg(authMsg, 'سجل دخولك أولاً لإضافة رصيد.', 'err');
-        authSection.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
-      setMsg(topupMsg, '');
-      topupModal.classList.add('open');
-    }
     document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
     document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
+    document.getElementById('closeInfoBtn').addEventListener('click', () => infoModal.classList.remove('open'));
 
     topupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -494,6 +674,7 @@
     });
 
     searchCat.addEventListener('input', renderCategories);
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
     renderCategories();
 
     (async () => {
