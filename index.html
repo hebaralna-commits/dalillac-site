@@ -27,7 +27,7 @@
       --drawer-bg: #ffffff;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; min-height: 100vh; display: flex; flex-direction: column; }
 
     /* Top Bar */
     .topbar {
@@ -77,19 +77,6 @@
     .icon-btn:hover, .bal-pill:hover { border-color: var(--red); }
     .bal-pill strong { color: var(--green); }
 
-    .logo-slot {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: #ffffff;
-      border: 2px solid var(--red);
-      overflow: hidden;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
     .search-bar-top {
       max-width: 960px;
       margin: 10px auto 0;
@@ -97,49 +84,82 @@
     }
     .search-bar-top.open { display: block; }
 
-    .wrap { max-width: 960px; margin: 14px auto 32px; padding: 0 12px; display: grid; gap: 14px; }
+    .wrap { max-width: 960px; width: 100%; margin: 16px auto 24px; padding: 0 12px; display: grid; gap: 14px; flex: 1; }
 
-    /* Panels & Auth */
-    .panel {
-      background: var(--surface);
+    /* Auth Landing Card */
+    .auth-shell {
+      max-width: 480px;
+      width: 100%;
+      margin: 10px auto;
+      background: linear-gradient(165deg, rgba(220, 38, 38, 0.16) 0%, var(--surface) 42%, var(--card) 100%);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
       display: grid;
-      gap: 10px;
+      gap: 14px;
     }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+    .auth-badge {
+      justify-self: start;
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    body.light .auth-badge { color: var(--red-dark); }
+    .auth-title { margin: 0; font-size: 24px; font-weight: 900; }
+    .auth-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-toggle {
+      position: absolute;
+      left: 8px;
       background: var(--card);
+      border: 1px solid var(--border);
       color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
     }
-    .tab-btn.active { background: var(--red); border-color: var(--red); color: #ffffff; }
-    .grid-auth { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+    .switch-line { text-align: center; font-size: 13px; color: var(--muted); }
+    .link-btn {
+      background: none;
+      border: 0;
+      color: #f87171;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 4px;
+      text-decoration: underline;
+    }
+    body.light .link-btn { color: var(--red); }
+
     input, select {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
     }
     button.btn {
-      padding: 10px 16px;
+      padding: 12px 16px;
       border: 0;
-      border-radius: 10px;
-      font-weight: 800;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 15px;
       cursor: pointer;
       color: #ffffff;
-      background: var(--red);
+      background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
     }
-    button.btn:hover { background: var(--red-dark); }
-    button.btn.ghost { background: #272d3b; color: #ffffff; }
+    button.btn:hover { filter: brightness(1.08); }
+    button.btn.ghost { background: #272d3b; color: #ffffff; font-size: 14px; }
 
     /* Banner */
     .banner {
@@ -213,7 +233,33 @@
     .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
     .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
 
-    /* Drawer (Settings Menu) */
+    /* Bottom Footer */
+    .bottom-bar {
+      max-width: 960px;
+      width: calc(100% - 24px);
+      margin: 0 auto 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bottom-theme-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Drawer */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -314,15 +360,8 @@
         <div class="brand-pill">DALILLAC</div>
       </div>
       <div class="top-actions">
-        <div class="logo-slot" title="DALILLAC">
-          <svg viewBox="0 0 64 64" width="32" height="32" aria-label="شعار DALILLAC">
-            <circle cx="32" cy="14" r="5" fill="#dc2626" />
-            <path d="M16 48c4-10 8-22 12-22 4 0 3 16 7 16 4 0 5-16 9-16 3 0 4 9 10 8"
-                  fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-        <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="بحث" title="بحث">🔍</button>
-        <button id="refreshBtn" class="bal-pill" type="button" title="تحديث الرصيد من المدير">
+        <button id="searchToggleBtn" class="icon-btn hidden" type="button" aria-label="بحث" title="بحث">🔍</button>
+        <button id="refreshBtn" class="bal-pill hidden" type="button" title="تحديث الرصيد من المدير">
           الرصيد <strong id="topBalance">0 SYP</strong>
         </button>
       </div>
@@ -333,44 +372,88 @@
   </header>
 
   <main class="wrap">
-    <section id="authSection" class="panel">
-      <div class="tabs">
-        <button id="tabLogin" class="tab-btn active" type="button">تسجيل الدخول</button>
-        <button id="tabRegister" class="tab-btn" type="button">إنشاء حساب</button>
+    <section id="authSection" class="auth-shell">
+      <div id="authBadge" class="auth-badge">تسجيل الدخول</div>
+      <div>
+        <h1 id="authTitle" class="auth-title">ادخل إلى حسابك</h1>
+        <p id="authSub" class="auth-sub">سجّل الدخول للوصول إلى طلباتك ورصيدك وخدمات المتجر.</p>
       </div>
-      <form id="loginForm" class="grid-auth">
-        <input id="loginPhone" type="tel" placeholder="رقم الهاتف (مثال: 999320884)" required />
-        <input id="loginPassword" type="password" placeholder="كلمة المرور" required />
-        <button class="btn" type="submit">دخول</button>
+
+      <form id="loginForm" style="display:grid; gap:12px;">
+        <div class="field">
+          <label for="loginPhone">رقم الهاتف</label>
+          <input id="loginPhone" type="tel" placeholder="999320884" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">كلمة المرور</label>
+          <div class="pass-wrap">
+            <input id="loginPassword" type="password" placeholder="••••••••" required />
+            <button id="toggleLoginPass" class="pass-toggle" type="button">إظهار</button>
+          </div>
+        </div>
+        <div class="switch-line">
+          ليس لديك حساب؟
+          <button id="goRegisterBtn" class="link-btn" type="button">أنشئ حسابًا جديدًا</button>
+        </div>
+        <button class="btn" type="submit">تسجيل الدخول</button>
       </form>
-      <form id="registerForm" class="grid-auth hidden">
-        <input id="regName" type="text" placeholder="الاسم الكامل" required />
-        <input id="regPhone" type="tel" placeholder="رقم الهاتف" required />
-        <input id="regGmail" type="email" placeholder="البريد Gmail" required />
-        <input id="regPassword" type="password" placeholder="كلمة المرور" required />
+
+      <form id="registerForm" class="hidden" style="display:grid; gap:12px;">
+        <div class="field">
+          <label for="regName">الاسم الكامل</label>
+          <input id="regName" type="text" placeholder="الاسم الكامل" required />
+        </div>
+        <div class="field">
+          <label for="regPhone">رقم الهاتف</label>
+          <input id="regPhone" type="tel" placeholder="999320884" required />
+        </div>
+        <div class="field">
+          <label for="regGmail">البريد الإلكتروني (Gmail)</label>
+          <input id="regGmail" type="email" placeholder="name@example.com" required />
+        </div>
+        <div class="field">
+          <label for="regPassword">كلمة المرور</label>
+          <input id="regPassword" type="password" placeholder="••••••••" required />
+        </div>
+        <div class="switch-line">
+          لديك حساب بالفعل؟
+          <button id="goLoginBtn" class="link-btn" type="button">تسجيل الدخول</button>
+        </div>
         <button class="btn" type="submit">إنشاء الحساب</button>
       </form>
+
       <div id="authMsg" class="msg"></div>
     </section>
 
-    <section id="accountStrip" class="account-strip hidden">
-      <div class="acc-meta">
-        <span>الاسم: <strong id="accName">—</strong></span>
-        <span>الهاتف: <strong id="accPhone">—</strong></span>
-        <span>Gmail: <strong id="accGmail">—</strong></span>
+    <section id="storeSection" class="hidden" style="display:grid; gap:14px;">
+      <div id="accountStrip" class="account-strip">
+        <div class="acc-meta">
+          <span>الاسم: <strong id="accName">—</strong></span>
+          <span>الهاتف: <strong id="accPhone">—</strong></span>
+          <span>Gmail: <strong id="accGmail">—</strong></span>
+        </div>
+        <div id="accountMsg" class="msg"></div>
       </div>
-      <div id="accountMsg" class="msg"></div>
-    </section>
 
-    <section class="banner">
-      <div>
-        <h1>أهلاً بك في DALILLAC STORE</h1>
+      <div class="banner">
+        <div>
+          <h1>أهلاً بك في DALILLAC STORE</h1>
+        </div>
+        <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
       </div>
-      <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
-    </section>
 
-    <section id="catsGrid" class="cats-grid"></section>
+      <div id="catsGrid" class="cats-grid"></div>
+    </section>
   </main>
+
+  <footer class="bottom-bar">
+    <button id="footerThemeBtn" class="bottom-theme-btn" type="button" aria-label="تغيير الثيم" title="تغيير الثيم">🌙</button>
+    <div style="text-align:center;">
+      <div style="font-weight:900; font-size:15px;">DALILLAC Store</div>
+      <div style="font-size:12px; color:var(--muted);">متجر رقمي لشحن الألعاب والتطبيقات والخدمات.</div>
+    </div>
+    <div style="width:40px;"></div>
+  </footer>
 
   <!-- Settings Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop">
@@ -458,8 +541,10 @@
     const catsGrid = document.getElementById('catsGrid');
     const searchCat = document.getElementById('searchCat');
     const topSearchWrap = document.getElementById('topSearchWrap');
+    const searchToggleBtn = document.getElementById('searchToggleBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
     const authSection = document.getElementById('authSection');
-    const accountStrip = document.getElementById('accountStrip');
+    const storeSection = document.getElementById('storeSection');
     const authMsg = document.getElementById('authMsg');
     const accountMsg = document.getElementById('accountMsg');
     const topBalance = document.getElementById('topBalance');
@@ -473,8 +558,10 @@
     function applyTheme(mode) {
       const isLight = mode === 'light';
       document.body.classList.toggle('light', isLight);
+      const icon = isLight ? '☀️' : '🌙';
       document.getElementById('themeLabel').textContent = isLight ? 'الوضع الفاتح' : 'الوضع الليلي';
-      document.getElementById('themeIcon').textContent = isLight ? '☀️' : '🌙';
+      document.getElementById('themeIcon').textContent = icon;
+      document.getElementById('footerThemeBtn').textContent = icon;
       localStorage.setItem(THEME_KEY, mode);
     }
 
@@ -504,6 +591,18 @@
       infoModal.classList.add('open');
     }
 
+    function setAuthMode(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('loginForm').classList.toggle('hidden', isReg);
+      document.getElementById('registerForm').classList.toggle('hidden', !isReg);
+      document.getElementById('authBadge').textContent = isReg ? 'إنشاء حساب' : 'تسجيل الدخول';
+      document.getElementById('authTitle').textContent = isReg ? 'أنشئ حسابك الجديد' : 'ادخل إلى حسابك';
+      document.getElementById('authSub').textContent = isReg
+        ? 'أدخل بياناتك لإنشاء حساب مرتبط برصيدك في DALILLAC.'
+        : 'سجّل الدخول للوصول إلى طلباتك ورصيدك وخدمات المتجر.';
+      setMsg(authMsg, '');
+    }
+
     function renderCategories() {
       const q = (searchCat.value || '').trim().toLowerCase();
       const list = CATEGORIES.filter(c => c.title.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q));
@@ -521,13 +620,18 @@
     function renderAccount(customer) {
       if (!customer) {
         authSection.classList.remove('hidden');
-        accountStrip.classList.add('hidden');
+        storeSection.classList.add('hidden');
+        searchToggleBtn.classList.add('hidden');
+        refreshBtn.classList.add('hidden');
+        topSearchWrap.classList.remove('open');
         topBalance.textContent = '0 SYP';
         drawerBalance.textContent = '0 SYP';
         return;
       }
       authSection.classList.add('hidden');
-      accountStrip.classList.remove('hidden');
+      storeSection.classList.remove('hidden');
+      searchToggleBtn.classList.remove('hidden');
+      refreshBtn.classList.remove('hidden');
       document.getElementById('accName').textContent = customer.name || '—';
       document.getElementById('accPhone').textContent = customer.phone || '—';
       document.getElementById('accGmail').textContent = customer.gmail || customer.email || '—';
@@ -554,12 +658,14 @@
     window.drawerAction = function(type) {
       drawerBackdrop.classList.remove('open');
       if (type === 'products') {
+        if (!loadSession()) return;
         catsGrid.scrollIntoView({ behavior: 'smooth' });
       } else if (type === 'topup') {
         openTopup();
       } else if (type === 'logout') {
         clearSession();
         renderAccount(null);
+        setAuthMode('login');
         setMsg(authMsg, 'تم تسجيل الخروج.');
       } else if (type === 'contact') {
         showInfo('تواصل معنا', 'واتساب DALILLAC: 0937332519 / 0998361621 — حمص / الأرمن / جانب حلويات الحوراني.');
@@ -579,11 +685,7 @@
     };
 
     window.openTopupWithNote = function(title) {
-      if (!loadSession()) {
-        setMsg(authMsg, 'سجل دخولك أولاً لإرسال طلب شحن أو خدمة.', 'err');
-        authSection.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
+      if (!loadSession()) return;
       document.getElementById('topupRef').value = title;
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
@@ -592,36 +694,31 @@
     function openTopup() {
       if (!loadSession()) {
         setMsg(authMsg, 'سجل دخولك أولاً لإضافة رصيد.', 'err');
-        authSection.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     }
 
+    document.getElementById('toggleLoginPass').addEventListener('click', (e) => {
+      const inp = document.getElementById('loginPassword');
+      const hidden = inp.type === 'password';
+      inp.type = hidden ? 'text' : 'password';
+      e.target.textContent = hidden ? 'إخفاء' : 'إظهار';
+    });
+    document.getElementById('goRegisterBtn').addEventListener('click', () => setAuthMode('register'));
+    document.getElementById('goLoginBtn').addEventListener('click', () => setAuthMode('login'));
+
     document.getElementById('settingsBtn').addEventListener('click', () => drawerBackdrop.classList.add('open'));
     document.getElementById('closeDrawerBtn').addEventListener('click', () => drawerBackdrop.classList.remove('open'));
     drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.remove('open'); });
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
-    });
+    function toggleTheme() { applyTheme(document.body.classList.contains('light') ? 'dark' : 'light'); }
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('footerThemeBtn').addEventListener('click', toggleTheme);
 
-    document.getElementById('searchToggleBtn').addEventListener('click', () => {
+    searchToggleBtn.addEventListener('click', () => {
       topSearchWrap.classList.toggle('open');
       if (topSearchWrap.classList.contains('open')) searchCat.focus();
-    });
-
-    document.getElementById('tabLogin').addEventListener('click', () => {
-      document.getElementById('tabLogin').classList.add('active');
-      document.getElementById('tabRegister').classList.remove('active');
-      document.getElementById('loginForm').classList.remove('hidden');
-      document.getElementById('registerForm').classList.add('hidden');
-    });
-    document.getElementById('tabRegister').addEventListener('click', () => {
-      document.getElementById('tabRegister').classList.add('active');
-      document.getElementById('tabLogin').classList.remove('active');
-      document.getElementById('registerForm').classList.remove('hidden');
-      document.getElementById('loginForm').classList.add('hidden');
     });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -648,7 +745,7 @@
           return;
         }
         e.target.reset();
-        document.getElementById('tabLogin').click();
+        setAuthMode('login');
         document.getElementById('loginPhone').value = phone;
         setMsg(authMsg, 'تم إنشاء الحساب، سجل دخولك الآن.', 'ok');
       } catch (err) {
@@ -656,7 +753,7 @@
       }
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', async () => {
+    refreshBtn.addEventListener('click', async () => {
       const s = loadSession();
       if (!s) return;
       setMsg(accountMsg, 'جاري التحديث...');
