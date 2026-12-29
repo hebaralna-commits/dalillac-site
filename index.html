@@ -15,7 +15,6 @@
       --red: #dc2626;
       --red-dark: #991b1b;
       --green: #22c55e;
-      --amber: #f59e0b;
       --drawer-bg: #0d111a;
     }
     body.light {
@@ -30,333 +29,82 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; min-height: 100vh; display: flex; flex-direction: column; }
 
-    /* Top Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--bg);
-      border-bottom: 3px solid var(--red);
-      padding: 10px 14px;
-    }
-    .topbar-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 3px solid var(--red); padding: 10px 14px; }
+    .topbar-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .right-group { display: flex; align-items: center; gap: 8px; }
-    .brand-pill {
-      direction: ltr;
-      unicode-bidi: isolate;
-      background: var(--red);
-      color: #ffffff;
-      border-radius: 12px;
-      padding: 7px 13px;
-      font-weight: 900;
-      font-size: 15px;
-      letter-spacing: 0.7px;
-      white-space: nowrap;
-    }
+    .brand-pill { direction: ltr; unicode-bidi: isolate; background: var(--red); color: #ffffff; border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 15px; letter-spacing: 0.7px; white-space: nowrap; }
     .top-actions { display: flex; align-items: center; gap: 8px; }
-    .icon-btn, .bal-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
+    .icon-btn, .bal-pill { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 8px 11px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .icon-btn:hover, .bal-pill:hover { border-color: var(--red); }
     .bal-pill strong { color: var(--green); }
-
-    .search-bar-top {
-      max-width: 960px;
-      margin: 10px auto 0;
-      display: none;
-    }
+    .search-bar-top { max-width: 960px; margin: 10px auto 0; display: none; }
     .search-bar-top.open { display: block; }
 
     .wrap { max-width: 960px; width: 100%; margin: 16px auto 28px; padding: 0 12px; display: grid; gap: 14px; flex: 1; }
 
-    /* Auth Landing Card */
-    .auth-shell {
-      max-width: 480px;
-      width: 100%;
-      margin: 12px auto;
-      background: linear-gradient(165deg, rgba(220, 38, 38, 0.16) 0%, var(--surface) 42%, var(--card) 100%);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 22px 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-      display: grid;
-      gap: 14px;
-    }
+    .auth-shell { max-width: 480px; width: 100%; margin: 12px auto; background: linear-gradient(165deg, rgba(220, 38, 38, 0.16) 0%, var(--surface) 42%, var(--card) 100%); border: 1px solid var(--border); border-radius: 22px; padding: 22px 18px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); display: grid; gap: 14px; }
     .auth-form { display: grid; gap: 12px; }
-    .auth-badge {
-      justify-self: start;
-      background: rgba(220, 38, 38, 0.16);
-      border: 1px solid rgba(220, 38, 38, 0.45);
-      color: #fca5a5;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 999px;
-    }
+    .auth-badge { justify-self: start; background: rgba(220, 38, 38, 0.16); border: 1px solid rgba(220, 38, 38, 0.45); color: #fca5a5; font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; }
     body.light .auth-badge { color: var(--red-dark); }
     .auth-title { margin: 0; font-size: 24px; font-weight: 900; }
     .auth-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
     .field { display: grid; gap: 6px; }
     .field label { font-size: 13px; font-weight: 800; color: var(--muted); }
     .pass-wrap { position: relative; display: flex; align-items: center; }
-    .pass-toggle {
-      position: absolute;
-      left: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .pass-toggle { position: absolute; left: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
     .switch-line { text-align: center; font-size: 13px; color: var(--muted); }
-    .link-btn {
-      background: none;
-      border: 0;
-      color: #f87171;
-      font-weight: 900;
-      cursor: pointer;
-      padding: 0 4px;
-      text-decoration: underline;
-    }
+    .link-btn { background: none; border: 0; color: #f87171; font-weight: 900; cursor: pointer; padding: 0 4px; text-decoration: underline; }
     body.light .link-btn { color: var(--red); }
 
-    input, select {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-    }
-    button.btn {
-      padding: 12px 16px;
-      border: 0;
-      border-radius: 12px;
-      font-weight: 900;
-      font-size: 15px;
-      cursor: pointer;
-      color: #ffffff;
-      background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
-    }
+    input, select { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+    button.btn { padding: 12px 16px; border: 0; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; color: #ffffff; background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%); }
     button.btn:hover { filter: brightness(1.08); }
     button.btn.ghost { background: #272d3b; color: #ffffff; font-size: 14px; }
 
     .store-section { display: grid; gap: 14px; }
-
-    /* Banner */
-    .banner {
-      background: linear-gradient(135deg, #090b10 0%, #991b1b 55%, #dc2626 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 18px;
-      padding: 20px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    .banner { background: linear-gradient(135deg, #090b10 0%, #991b1b 55%, #dc2626 100%); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; padding: 20px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .banner h1 { margin: 0; font-size: 21px; font-weight: 900; color: #ffffff; }
     .banner .btn { background: #090b10; border: 1px solid rgba(255,255,255,0.22); }
 
-    /* Account Strip */
-    .account-strip {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-right: 4px solid var(--red);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .account-strip { background: var(--card); border: 1px solid var(--border); border-right: 4px solid var(--red); border-radius: 16px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .acc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
     .acc-meta span strong { color: var(--text); }
 
-    /* Categories 2-col Grid */
-    .cats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .cat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px;
-      display: grid;
-      gap: 8px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
+    .cats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 10px; display: grid; gap: 8px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
     .cat-card:hover { transform: translateY(-2px); border-color: var(--red); }
-    .cat-thumb {
-      height: 112px;
-      border-radius: 13px;
-      background: linear-gradient(145deg, #090b10 0%, #991b1b 52%, #dc2626 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 10px;
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-    .cat-thumb .tag {
-      background: #090b10;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      margin-bottom: 6px;
-    }
+    .cat-thumb { height: 112px; border-radius: 13px; background: linear-gradient(145deg, #090b10 0%, #991b1b 52%, #dc2626 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; border: 1px solid rgba(255,255,255,0.14); }
+    .cat-thumb .tag { background: #090b10; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
     .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
     .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
 
-    /* Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      justify-content: flex-start;
-      z-index: 60;
-    }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none; justify-content: flex-start; z-index: 60; }
     .drawer-backdrop.open { display: flex; }
-    .drawer {
-      width: min(340px, 88vw);
-      height: 100%;
-      background: var(--drawer-bg);
-      border-left: 2px solid var(--red);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .drawer-bal {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
+    .drawer { width: min(340px, 88vw); height: 100%; background: var(--drawer-bg); border-left: 2px solid var(--red); padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .drawer-bal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .drawer-bal small { color: var(--muted); display: block; font-weight: 700; }
     .drawer-bal strong { font-size: 22px; color: var(--green); font-weight: 900; }
     .drawer-section-title { font-size: 12px; font-weight: 900; color: var(--red); margin-top: 4px; }
-    .drawer-item {
-      width: 100%;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text);
-      border-radius: 12px;
-      padding: 11px 12px;
-      text-align: right;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .drawer-item:hover, .drawer-item.active {
-      background: var(--card);
-      border-color: var(--border);
-    }
-    .drawer-footer {
-      margin-top: auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-    }
+    .drawer-item { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text); border-radius: 12px; padding: 11px 12px; text-align: right; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .drawer-item:hover, .drawer-item.active { background: var(--card); border-color: var(--border); }
+    .drawer-footer { margin-top: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.8);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 70;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
     .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 4px solid var(--red);
-      border-radius: 16px;
-      padding: 18px;
-      display: grid;
-      gap: 10px;
-    }
+    .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--red); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
     .modal.wide { max-width: 560px; max-height: 85vh; overflow-y: auto; }
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
-    /* Activity Tabs & Cards */
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
     .chip-btn.active { background: var(--red); border-color: var(--red); color: #ffffff; }
     .records-list { display: grid; gap: 8px; }
-    .record-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: grid;
-      gap: 6px;
-    }
+    .record-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; gap: 6px; }
     .record-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .record-title { font-weight: 900; font-size: 14px; }
     .record-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
-    .badge {
-      font-size: 11px;
-      font-weight: 900;
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
+    .badge { font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
     .badge.pending { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
     .badge.completed { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
     .badge.rejected { background: rgba(220, 38, 38, 0.18); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.45); }
@@ -461,7 +209,6 @@
     </section>
   </main>
 
-  <!-- Settings Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop">
     <aside class="drawer">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -518,22 +265,39 @@
     </div>
   </div>
 
-  <!-- Topup Modal -->
+  <!-- Order Service Modal -->
+  <div id="orderModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+    <div class="modal">
+      <h2 id="orderTitle">طلب خدمة / شحن</h2>
+      <form id="orderForm" class="auth-form">
+        <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
+        <input id="orderAccount" type="text" placeholder="ID / رقم الحساب / البريد المطلوب شحنه" required />
+        <input id="orderAmount" type="number" min="1" step="any" placeholder="قيمة الطلب" required />
+        <div id="orderMsg" class="msg"></div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">إرسال الطلب</button>
+          <button id="cancelOrderBtn" class="btn ghost" type="button">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Topup Modal (دفعات شحن الرصيد) -->
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
-      <h2 id="topupTitle">طلب إضافة رصيد</h2>
+      <h2 id="topupTitle">دفعة شحن رصيد</h2>
       <form id="topupForm" class="auth-form">
-        <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المطلوب إضافته" required />
+        <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" required />
         <select id="topupMethod" required>
           <option value="شام كاش">شام كاش</option>
           <option value="بيمو">بيمو</option>
           <option value="USDT">USDT</option>
           <option value="نقداً في المحل">نقداً في المحل</option>
         </select>
-        <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة (اختياري)" />
+        <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (اختياري)" />
         <div id="topupMsg" class="msg"></div>
         <div class="modal-actions">
-          <button class="btn" type="submit">إرسال</button>
+          <button class="btn" type="submit">إرسال الدفعة</button>
           <button id="cancelTopupBtn" class="btn ghost" type="button">إلغاء</button>
         </div>
       </form>
@@ -582,6 +346,9 @@
     const recordsTitle = document.getElementById('recordsTitle');
     const recordsList = document.getElementById('recordsList');
     const recordsMsg = document.getElementById('recordsMsg');
+    const orderModal = document.getElementById('orderModal');
+    const orderForm = document.getElementById('orderForm');
+    const orderMsg = document.getElementById('orderMsg');
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMsg = document.getElementById('topupMsg');
@@ -593,9 +360,8 @@
     function applyTheme(mode) {
       const isLight = mode === 'light';
       document.body.classList.toggle('light', isLight);
-      const icon = isLight ? '☀️' : '🌙';
       document.getElementById('themeLabel').textContent = isLight ? 'الوضع الفاتح' : 'الوضع الليلي';
-      document.getElementById('themeIcon').textContent = icon;
+      document.getElementById('themeIcon').textContent = isLight ? '☀️' : '🌙';
       localStorage.setItem(THEME_KEY, mode);
     }
 
@@ -663,7 +429,7 @@
       const q = (searchCat.value || '').trim().toLowerCase();
       const list = CATEGORIES.filter(c => c.title.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q));
       catsGrid.innerHTML = list.map(c => `
-        <div class="cat-card" onclick="openTopupWithNote('${c.title}')">
+        <div class="cat-card" onclick="openOrderForCategory('${c.title}')">
           <div class="cat-thumb">
             <span class="tag">${c.tag}</span>
             <span class="big">${c.big}</span>
@@ -731,8 +497,8 @@
           ? (r.ref || 'طلب خدمة')
           : (r.method || 'وسيلة دفع');
         const extra = currentRecordKind === 'orders'
-          ? `الطريقة: ${r.method || '—'}`
-          : (r.ref ? `مرجع: ${r.ref}` : '');
+          ? (r.method ? `الحساب/المعرف: ${r.method}` : '')
+          : (r.ref ? `رقم العملية: ${r.ref}` : '');
         return `
           <div class="record-card">
             <div class="record-top">
@@ -759,7 +525,7 @@
           phone: s.customer.phone,
           password: s.password
         });
-        const list = res && (res.orders || res.payments || res.logs);
+        const list = res && (res.orders || res.payments);
         if (res && res.ok && Array.isArray(list)) {
           const store = loadActivity();
           const mapped = list.map(item => ({
@@ -828,16 +594,16 @@
       }
     };
 
-    window.openTopupWithNote = function(title) {
+    window.openOrderForCategory = function(title) {
       if (!loadSession()) return;
-      document.getElementById('topupRef').value = title;
-      setMsg(topupMsg, '');
-      topupModal.classList.add('open');
+      document.getElementById('orderService').value = title;
+      setMsg(orderMsg, '');
+      orderModal.classList.add('open');
     };
 
     function openTopup() {
       if (!loadSession()) {
-        setMsg(authMsg, 'سجل دخولك أولاً لإضافة رصيد.', 'err');
+        setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err');
         return;
       }
       setMsg(topupMsg, '');
@@ -917,7 +683,51 @@
 
     document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
     document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
+    document.getElementById('cancelOrderBtn').addEventListener('click', () => orderModal.classList.remove('open'));
     document.getElementById('closeInfoBtn').addEventListener('click', () => infoModal.classList.remove('open'));
+
+    orderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const s = loadSession();
+      if (!s || !s.customer) return;
+      const service = document.getElementById('orderService').value.trim();
+      const account = document.getElementById('orderAccount').value.trim();
+      const amount = Number(document.getElementById('orderAmount').value);
+      if (!service || !account || !Number.isFinite(amount) || amount <= 0) {
+        setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err');
+        return;
+      }
+      setMsg(orderMsg, 'جاري إرسال الطلب...');
+      try {
+        const res = await postApi({
+          action: 'request_order',
+          kind: 'order',
+          phone: s.customer.phone,
+          name: s.customer.name,
+          amount,
+          method: account,
+          ref: service
+        });
+        if (!res || !res.ok) {
+          setMsg(orderMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err');
+          return;
+        }
+        const store = loadActivity();
+        store.orders.unshift({
+          phone: s.customer.phone,
+          amount,
+          method: account,
+          ref: service,
+          status: 'pending',
+          date: new Date().toLocaleString('en-GB')
+        });
+        saveActivity(store);
+        orderForm.reset();
+        setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
+      } catch (err) {
+        setMsg(orderMsg, 'خطأ: ' + err.message, 'err');
+      }
+    });
 
     topupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -932,25 +742,31 @@
       }
       setMsg(topupMsg, 'جاري الإرسال...');
       try {
-        const res = await postApi({ action: 'request_topup', phone: s.customer.phone, name: s.customer.name, amount, method, ref });
+        const res = await postApi({
+          action: 'request_topup',
+          kind: 'topup',
+          phone: s.customer.phone,
+          name: s.customer.name,
+          amount,
+          method,
+          ref
+        });
         if (!res || !res.ok) {
-          setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err');
+          setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الدفعة.', 'err');
           return;
         }
         const store = loadActivity();
-        const entry = {
+        store.payments.unshift({
           phone: s.customer.phone,
           amount,
           method,
           ref,
           status: 'pending',
           date: new Date().toLocaleString('en-GB')
-        };
-        store.payments.unshift(entry);
-        if (ref) store.orders.unshift(entry);
+        });
         saveActivity(store);
         topupForm.reset();
-        setMsg(topupMsg, 'تم إرسال الطلب إلى لوحة المدير.', 'ok');
+        setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) {
         setMsg(topupMsg, 'خطأ: ' + err.message, 'err');
       }
