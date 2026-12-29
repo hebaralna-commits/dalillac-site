@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DALILLAC | لوحة المدير</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body {
+      background: #f4f5f7;
+      color: #1f2937;
+      padding: 18px 4% 40px;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 2px solid #e50914;
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; background: #e50914; color: #fff;
+      border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-top: 4px solid #dc2626;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: #111827;
+    }
+    button {
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn-red { background: #dc2626; color: #ffffff; }
+    .btn-red:hover { background: #b91c1c; }
+    .btn-dark { background: #1f2937; color: #ffffff; }
+    .btn-light { background: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; }
+    .btn-ok { background: #15803d; color: #ffffff; }
+    .btn-wa { background: #22c55e; color: #ffffff; }
+    .pill {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px; border-bottom: 1px solid #f1f5f9; text-align: right; vertical-align: middle; }
+    th { background: #f8fafc; font-weight: 800; color: #334155; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .msg { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #15803d; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-mark">D</div>
+      <div>
+        <h1 style="font-size:18px;font-weight:800;">لوحة المدير — DALILLAC</h1>
+        <div style="font-size:12px;color:#6b7280;">إدارة العملاء، شحن الأرصدة، وتحديد سعر الصرف</div>
+      </div>
+    </div>
+    <div class="pill">سعر الصرف الحالي: 1 $ = <strong id="rateBadge">15,000</strong> ل.س</div>
+  </header>
+
+  <section class="card">
+    <h2 style="font-size:16px;font-weight:800;">تحديد سعر الصرف (للمدير فقط)</h2>
+    <div class="row">
+      <input type="number" id="rateInput" min="1" step="any" placeholder="سعر الصرف (ل.س)" />
+      <button class="btn-dark" type="button" onclick="saveRate()">حفظ سعر الصرف</button>
+      <button class="btn-light" type="button" onclick="resetRate()">استعادة 15,000</button>
+    </div>
+    <div class="msg" id="rateMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:16px;font-weight:800;">إضافة عميل جديد</h2>
+    <div class="row">
+      <input type="text" id="cName" placeholder="اسم العميل" />
+      <input type="tel" id="cPhone" placeholder="رقم الموبايل (مثال: 0937332519)" />
+      <input type="number" id="cBal" placeholder="رصيد ابتدائي (ل.س)" value="0" min="0" />
+      <button class="btn-red" type="button" onclick="addCustomer()">+ إضافة عميل</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2 style="font-size:16px;font-weight:800;">قائمة العملاء والأرصدة</h2>
+      <input type="text" id="searchCustomer" placeholder="بحث بالاسم أو الرقم..." oninput="renderCustomers()" style="max-width:260px;" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>رقم الموبايل</th>
+            <th>الرصيد الحالي</th>
+            <th>مبلغ الشحن / الخصم</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="customersBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:16px;font-weight:800;">سجل حركات الشحن والخصم</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>العميل</th>
+            <th>النوع</th>
+            <th>المبلغ (ل.س)</th>
+            <th>الرصيد بعد العملية</th>
+          </tr>
+        </thead>
+        <tbody id="logsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    const DEFAULT_RATE = 15000;
+    const RATE_KEY = 'dalillac_rate_syp';
+    const CUSTOMERS_KEY = 'dalillac_admin_customers_v1';
+    const LOGS_KEY = 'dalillac_admin_logs_v1';
+
+    let rate = Number(localStorage.getItem(RATE_KEY)) || DEFAULT_RATE;
+    let customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '[]');
+    let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+
+    function fmt(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+
+    function saveRate() {
+      const val = parseFloat(document.getElementById('rateInput').value);
+      if (!Number.isFinite(val) || val <= 0) return alert('أدخل سعر صرف صحيحاً أكبر من 0.');
+      rate = val;
+      localStorage.setItem(RATE_KEY, String(rate));
+      document.getElementById('rateMsg').textContent = `تم حفظ سعر الصرف: 1 $ = ${fmt(rate)} ل.س`;
+      renderRate();
+    }
+
+    function resetRate() {
+      rate = DEFAULT_RATE;
+      localStorage.setItem(RATE_KEY, String(rate));
+      document.getElementById('rateMsg').textContent = 'تمت استعادة السعر الافتراضي 15,000 ل.س.';
+      renderRate();
+    }
+
+    function renderRate() {
+      document.getElementById('rateBadge').textContent = fmt(rate);
+      document.getElementById('rateInput').value = rate;
+    }
+
+    function persist() {
+      localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+      localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+      renderCustomers();
+      renderLogs();
+    }
+
+    function addCustomer() {
+      const name = document.getElementById('cName').value.trim();
+      const phone = document.getElementById('cPhone').value.trim();
+      const bal = Math.max(0, Number(document.getElementById('cBal').value) || 0);
+      if (!name || !phone) return alert('يرجى إدخال اسم العميل ورقم الموبايل.');
+      customers.unshift({ id: Date.now(), name, phone, balanceSyp: bal });
+      if (bal > 0) logs.unshift({ customer: `${name} (${phone})`, type: 'رصيد ابتدائي', amount: bal, after: bal });
+      document.getElementById('cName').value = '';
+      document.getElementById('cPhone').value = '';
+      document.getElementById('cBal').value = '0';
+      persist();
+    }
+
+    function adjustBalance(index, sign) {
+      const input = document.getElementById('amt_' + index);
+      const amt = Number(input.value);
+      if (!Number.isFinite(amt) || amt <= 0) return alert('أدخل مبلغاً صحيحاً.');
+      const c = customers[index];
+      const nextBal = Math.max(0, (Number(c.balanceSyp) || 0) + sign * amt);
+      c.balanceSyp = nextBal;
+      logs.unshift({
+        customer: `${c.name} (${c.phone})`,
+        type: sign > 0 ? 'شحن رصيد' : 'خصم رصيد',
+        amount: sign * amt,
+        after: nextBal
+      });
+      persist();
+    }
+
+    function notifyWhatsApp(index) {
+      const c = customers[index];
+      const digits = c.phone.replace(/\D/g, '');
+      const waPhone = digits.startsWith('09') ? '963' + digits.slice(1) : digits;
+      const msg = `مرحباً ${c.name}، تم تحديث رصيدك في DALILLAC ليصبح: ${fmt(c.balanceSyp)} ل.س.`;
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function removeCustomer(index) {
+      if (!confirm('هل تريد حذف هذا العميل من القائمة؟')) return;
+      customers.splice(index, 1);
+      persist();
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById('searchCustomer').value || '').trim().toLowerCase();
+      const filtered = customers
+        .map((c, idx) => ({ c, idx }))
+        .filter(({ c }) => !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
+
+      const body = document.getElementById('customersBody');
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;">لا يوجد عملاء مطابقون</td></tr>';
+        return;
+      }
+      body.innerHTML = filtered.map(({ c, idx }) => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td dir="ltr">${c.phone}</td>
+          <td style="color:#b91c1c;font-weight:800;">${fmt(c.balanceSyp)} ل.س</td>
+          <td><input type="number" id="amt_${idx}" placeholder="مبلغ ل.س" min="1" style="width:130px;" /></td>
+          <td>
+            <div class="actions">
+              <button class="btn-ok" type="button" onclick="adjustBalance(${idx}, 1)">+ شحن</button>
+              <button class="btn-red" type="button" onclick="adjustBalance(${idx}, -1)">- خصم</button>
+              <button class="btn-wa" type="button" onclick="notifyWhatsApp(${idx})">واتساب</button>
+              <button class="btn-light" type="button" onclick="removeCustomer(${idx})">حذف</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLogs() {
+      const body = document.getElementById('logsBody');
+      if (!logs.length) {
+        body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#6b7280;">لا توجد حركات مسجلة</td></tr>';
+        return;
+      }
+      body.innerHTML = logs.slice(0, 50).map(l => `
+        <tr>
+          <td>${l.customer}</td>
+          <td>${l.type}</td>
+          <td style="color:${l.amount >= 0 ? '#15803d' : '#b91c1c'};font-weight:800;">${l.amount >= 0 ? '+' : ''}${fmt(l.amount)} ل.س</td>
+          <td>${fmt(l.after)} ل.س</td>
+        </tr>
+      `).join('');
+    }
+
+    renderRate();
+    renderCustomers();
+    renderLogs();
+  </script>
+</body>
+</html>
