@@ -99,6 +99,7 @@
       display: grid;
       gap: 14px;
     }
+    .auth-form { display: grid; gap: 12px; }
     .auth-badge {
       justify-self: start;
       background: rgba(220, 38, 38, 0.16);
@@ -160,6 +161,8 @@
     }
     button.btn:hover { filter: brightness(1.08); }
     button.btn.ghost { background: #272d3b; color: #ffffff; font-size: 14px; }
+
+    .store-section { display: grid; gap: 14px; }
 
     /* Banner */
     .banner {
@@ -323,7 +326,7 @@
     .msg { font-size: 13px; color: var(--muted); }
     .msg.ok { color: var(--green); font-weight: 800; }
     .msg.err { color: #f87171; font-weight: 800; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -353,7 +356,7 @@
         <p id="authSub" class="auth-sub">سجّل الدخول للوصول إلى طلباتك ورصيدك وخدمات المتجر.</p>
       </div>
 
-      <form id="loginForm" style="display:grid; gap:12px;">
+      <form id="loginForm" class="auth-form">
         <div class="field">
           <label for="loginPhone">رقم الهاتف</label>
           <input id="loginPhone" type="tel" placeholder="09xxxxxxxx" required />
@@ -372,7 +375,7 @@
         <button class="btn" type="submit">تسجيل الدخول</button>
       </form>
 
-      <form id="registerForm" class="hidden" style="display:grid; gap:12px;">
+      <form id="registerForm" class="auth-form hidden">
         <div class="field">
           <label for="regName">الاسم الكامل</label>
           <input id="regName" type="text" placeholder="الاسم الكامل" required />
@@ -399,7 +402,7 @@
       <div id="authMsg" class="msg"></div>
     </section>
 
-    <section id="storeSection" class="hidden" style="display:grid; gap:14px;">
+    <section id="storeSection" class="store-section hidden">
       <div id="accountStrip" class="account-strip">
         <div class="acc-meta">
           <span>الاسم: <strong id="accName">—</strong></span>
@@ -460,7 +463,7 @@
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">طلب إضافة رصيد</h2>
-      <form id="topupForm" style="display:grid; gap:10px;">
+      <form id="topupForm" class="auth-form">
         <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المطلوب إضافته" required />
         <select id="topupMethod" required>
           <option value="شام كاش">شام كاش</option>
