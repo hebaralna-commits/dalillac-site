@@ -57,7 +57,7 @@
     }
     .tab-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    input, select, textarea {
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
@@ -108,7 +108,6 @@
     }
     .hidden { display: none; }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -130,7 +129,7 @@
       display: grid;
       gap: 10px;
     }
-    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -229,9 +228,8 @@
         <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة (اختياري)" />
         <div id="topupMsg" class="msg" style="margin:0;"></div>
         <div class="modal-actions">
-          <button id="whatsappTopupBtn" class="green" type="button">إرسال عبر واتساب</button>
-          <button class="red" type="submit">إرسال الطلب للنظام</button>
-          <button id="closeTopupBtn" class="ghost" type="button">إغلاق</button>
+          <button class="red" type="submit">إرسال</button>
+          <button id="cancelTopupBtn" class="ghost" type="button">إلغاء</button>
         </div>
       </form>
     </div>
@@ -239,7 +237,6 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
-    const WHATSAPP_NUMBER = '963937332519';
     const SESSION_KEY = 'dalillac_customer_session';
 
     const tabLogin = document.getElementById('tabLogin');
@@ -391,27 +388,8 @@
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     });
-    document.getElementById('closeTopupBtn').addEventListener('click', () => {
+    document.getElementById('cancelTopupBtn').addEventListener('click', () => {
       topupModal.classList.remove('open');
-    });
-
-    function buildWhatsAppText() {
-      const s = loadSession();
-      const c = (s && s.customer) || {};
-      const amount = document.getElementById('topupAmount').value.trim();
-      const method = document.getElementById('topupMethod').value;
-      const ref = document.getElementById('topupRef').value.trim();
-      return `طلب إضافة رصيد - DALILLAC\nالاسم: ${c.name || ''}\nالهاتف: ${c.phone || ''}\nالمبلغ: ${amount}\nالوسيلة: ${method}${ref ? `\nمرجع: ${ref}` : ''}`;
-    }
-
-    document.getElementById('whatsappTopupBtn').addEventListener('click', () => {
-      const amount = document.getElementById('topupAmount').value.trim();
-      if (!amount || Number(amount) <= 0) {
-        setMsg(topupMsg, 'أدخل مبلغاً صحيحاً أولاً.', 'err');
-        return;
-      }
-      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppText())}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
     });
 
     topupForm.addEventListener('submit', async (e) => {
