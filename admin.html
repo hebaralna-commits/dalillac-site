@@ -82,7 +82,7 @@
       <h2>إعدادات الاتصال (ADMIN_TOKEN)</h2>
       <div class="row">
         <input id="apiUrl" type="url" placeholder="رابط Google Apps Script (/exec)" />
-        <input id="adminToken" type="password" placeholder="أدخل ADMIN_TOKEN" />
+        <input id="adminToken" type="password" placeholder="أدخل ADMIN_TOKEN" autocomplete="current-password" />
         <button id="syncBtn" type="button">مزامنة وتحديث من الجدول</button>
       </div>
       <div id="connStatus" class="status">جاهز للمزامنة</div>
@@ -109,12 +109,12 @@
 
     <div class="card">
       <h2>إضافة عميل جديد</h2>
-      <form id="addCustomerForm" class="row">
-        <input id="custName" type="text" placeholder="(مثال : احمد علي محمود)" required />
-        <input id="custPhone" type="tel" placeholder="الهاتف (مثال : 09xxxxxxxx)" required />
-        <input id="custGmail" type="email" placeholder="البريد (مثال: xxxxxx@gmail.com)" required />
-        <input id="custPassword" type="password" placeholder="(كلمة المرور احرف كبيره ارقام اخرف صغيره)" required />
-        <input id="custProfit" type="number" min="0" max="500" step="0.5" placeholder="نسبة الربح % (مثال: 5)" />
+      <form id="addCustomerForm" class="row" autocomplete="off">
+        <input id="custName" name="dalillac_new_name" type="text" placeholder="(مثال : احمد علي محمود)" autocomplete="off" required />
+        <input id="custPhone" name="dalillac_new_phone" type="tel" placeholder="الهاتف (مثال : 09xxxxxxxx)" autocomplete="off" required />
+        <input id="custGmail" name="dalillac_new_gmail" type="email" placeholder="البريد (مثال: xxxxxx@gmail.com)" autocomplete="off" required />
+        <input id="custPassword" name="dalillac_new_pass" type="password" placeholder="(كلمة المرور احرف كبيره ارقام اخرف صغيره)" autocomplete="new-password" required />
+        <input id="custProfit" name="dalillac_new_profit" type="number" min="0" max="500" step="0.5" placeholder="نسبة الربح % (مثال: 5)" autocomplete="off" />
         <button class="red" type="submit">+ إضافة عميل</button>
       </form>
       <div id="formStatus" class="status"></div>
@@ -162,6 +162,16 @@
 
     let customers = [];
     let topupRequests = [];
+
+    function clearNewCustomerForm() {
+      const form = document.getElementById('addCustomerForm');
+      form.reset();
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('custGmail').value = '';
+      document.getElementById('custPassword').value = '';
+      document.getElementById('custProfit').value = '';
+    }
 
     function getApiUrl() {
       return (apiUrlEl.value || localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL).trim();
@@ -473,7 +483,7 @@
           setStatus(formStatusEl, (res && res.error) || 'تعذر حفظ العميل', 'err');
           return;
         }
-        e.target.reset();
+        clearNewCustomerForm();
         setStatus(formStatusEl, 'تمت إضافة العميل بنجاح.', 'ok');
         await syncFromSheet();
       } catch (err) {
@@ -526,6 +536,8 @@
     apiUrlEl.value = DEFAULT_API_URL;
     localStorage.setItem(STORAGE_KEY_API, DEFAULT_API_URL);
     adminTokenEl.value = localStorage.getItem(STORAGE_KEY_TOKEN) || '';
+    clearNewCustomerForm();
+    window.addEventListener('DOMContentLoaded', () => setTimeout(clearNewCustomerForm, 120));
     syncFromSheet();
   </script>
 </body>
