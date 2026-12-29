@@ -353,20 +353,20 @@
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">دفعة شحن رصيد</h2>
-      <div id="shamcashSection" class="shamcash-box hidden">
-        <div class="shamcash-label">كود شام كاش</div>
-        <div id="shamcashCode" class="shamcash-code">2b160028cfdbb7e5947e36daa84415ab</div>
-        <button id="copyShamcashBtn" class="copy-btn" type="button">نسخ الكود</button>
-      </div>
-      <div id="unverifiedTopupNote" class="unverified-note hidden">
-        الشحن عبر شام كاش متاح فقط للحسابات الموثقة. يمكنك الشحن نقداً في المحل أو التواصل مع الإدارة لتوثيق حسابك.
-      </div>
       <form id="topupForm" class="auth-form">
         <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" required />
         <select id="topupMethod" required>
           <option id="shamcashOption" value="شام كاش">شام كاش</option>
           <option value="نقداً في المحل">نقداً في المحل</option>
         </select>
+        <div id="shamcashSection" class="shamcash-box hidden">
+          <div class="shamcash-label">كود شام كاش</div>
+          <div id="shamcashCode" class="shamcash-code">2b160028cfdbb7e5947e36daa84415ab</div>
+          <button id="copyShamcashBtn" class="copy-btn" type="button">نسخ الكود</button>
+        </div>
+        <div id="unverifiedTopupNote" class="unverified-note hidden">
+          الشحن عبر شام كاش متاح فقط للحسابات الموثقة. يمكنك الشحن نقداً في المحل أو التواصل مع الإدارة لتوثيق حسابك.
+        </div>
         <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (اختياري)" />
         <div id="topupMsg" class="msg"></div>
         <div class="modal-actions">
@@ -426,7 +426,6 @@
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMethodEl = document.getElementById('topupMethod');
-    const shamcashOptionEl = document.getElementById('shamcashOption');
     const shamcashSectionEl = document.getElementById('shamcashSection');
     const unverifiedTopupNoteEl = document.getElementById('unverifiedTopupNote');
     const copyShamcashBtn = document.getElementById('copyShamcashBtn');
@@ -702,16 +701,13 @@
       orderModal.classList.add('open');
     };
 
-    function syncTopupMethods(isVerified) {
-      shamcashOptionEl.hidden = !isVerified;
-      shamcashOptionEl.disabled = !isVerified;
-      shamcashSectionEl.classList.toggle('hidden', !isVerified);
-      unverifiedTopupNoteEl.classList.toggle('hidden', isVerified);
-      if (isVerified) {
-        topupMethodEl.value = 'شام كاش';
-      } else if (topupMethodEl.value === 'شام كاش') {
-        topupMethodEl.value = 'نقداً في المحل';
-      }
+    function syncTopupMethodUI() {
+      const s = loadSession();
+      const isVerified = Boolean(s && s.customer && s.customer.verified);
+      const isShamcash = topupMethodEl.value === 'شام كاش';
+
+      shamcashSectionEl.classList.toggle('hidden', !(isShamcash && isVerified));
+      unverifiedTopupNoteEl.classList.toggle('hidden', !(isShamcash && !isVerified));
     }
 
     function openTopup() {
@@ -720,11 +716,17 @@
         setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err');
         return;
       }
-      syncTopupMethods(Boolean(s.customer.verified));
+      topupMethodEl.value = 'شام كاش';
+      syncTopupMethodUI();
       copyShamcashBtn.textContent = 'نسخ الكود';
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     }
+
+    topupMethodEl.addEventListener('change', () => {
+      syncTopupMethodUI();
+      setMsg(topupMsg, '');
+    });
 
     copyShamcashBtn.addEventListener('click', async () => {
       try {
@@ -906,7 +908,7 @@
         });
         saveActivity(store);
         topupForm.reset();
-        syncTopupMethods(isVerified);
+        syncTopupMethodUI();
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) {
         setMsg(topupMsg, 'خطأ: ' + err.message, 'err');
