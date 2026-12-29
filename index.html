@@ -15,6 +15,7 @@
       --red: #dc2626;
       --red-dark: #991b1b;
       --green: #22c55e;
+      --amber: #f59e0b;
       --drawer-bg: #0d111a;
     }
     body.light {
@@ -320,8 +321,45 @@
       display: grid;
       gap: 10px;
     }
+    .modal.wide { max-width: 560px; max-height: 85vh; overflow-y: auto; }
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+    /* Activity Tabs & Cards */
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chip-btn.active { background: var(--red); border-color: var(--red); color: #ffffff; }
+    .records-list { display: grid; gap: 8px; }
+    .record-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .record-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .record-title { font-weight: 900; font-size: 14px; }
+    .record-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.pending { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge.completed { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .badge.rejected { background: rgba(220, 38, 38, 0.18); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.45); }
 
     .msg { font-size: 13px; color: var(--muted); }
     .msg.ok { color: var(--green); font-weight: 800; }
@@ -459,6 +497,27 @@
     </aside>
   </div>
 
+  <!-- Orders & Payments Modal -->
+  <div id="recordsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recordsTitle">
+    <div class="modal wide">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <h2 id="recordsTitle">سجل الحساب</h2>
+        <button id="reloadRecordsBtn" class="icon-btn" type="button">تحديث</button>
+      </div>
+      <div id="statusFilters" class="filter-row">
+        <button class="chip-btn active" type="button" data-status="all">الكل</button>
+        <button class="chip-btn" type="button" data-status="pending">انتظار</button>
+        <button class="chip-btn" type="button" data-status="completed">مكتمل</button>
+        <button class="chip-btn" type="button" data-status="rejected">مرفوض</button>
+      </div>
+      <div id="recordsMsg" class="msg"></div>
+      <div id="recordsList" class="records-list"></div>
+      <div class="modal-actions">
+        <button id="closeRecordsBtn" class="btn ghost" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Topup Modal -->
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
@@ -495,6 +554,7 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
+    const ACTIVITY_KEY = 'dalillac_customer_activity';
     const THEME_KEY = 'dalillac_theme';
 
     const CATEGORIES = [
@@ -518,10 +578,17 @@
     const topBalance = document.getElementById('topBalance');
     const drawerBalance = document.getElementById('drawerBalance');
     const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const recordsModal = document.getElementById('recordsModal');
+    const recordsTitle = document.getElementById('recordsTitle');
+    const recordsList = document.getElementById('recordsList');
+    const recordsMsg = document.getElementById('recordsMsg');
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMsg = document.getElementById('topupMsg');
     const infoModal = document.getElementById('infoModal');
+
+    let currentRecordKind = 'orders';
+    let currentStatusFilter = 'all';
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
@@ -542,6 +609,28 @@
       catch { return null; }
     }
     function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+
+    function loadActivity() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '{}');
+        return { orders: Array.isArray(raw.orders) ? raw.orders : [], payments: Array.isArray(raw.payments) ? raw.payments : [] };
+      } catch {
+        return { orders: [], payments: [] };
+      }
+    }
+    function saveActivity(data) { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(data)); }
+
+    function normalizeStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      if (['completed', 'approved', 'done', 'paid', 'مكتمل', 'مقبول', 'تم'].includes(s)) return 'completed';
+      if (['rejected', 'declined', 'failed', 'cancelled', 'مرفوض', 'ملغي'].includes(s)) return 'rejected';
+      return 'pending';
+    }
+    function statusLabel(code) {
+      if (code === 'completed') return 'مكتمل';
+      if (code === 'rejected') return 'مرفوض';
+      return 'انتظار';
+    }
 
     async function postApi(payload) {
       const res = await fetch(API_URL, {
@@ -622,11 +711,103 @@
       return true;
     }
 
+    function renderRecords() {
+      const s = loadSession();
+      const phone = s && s.customer ? String(s.customer.phone || '') : '';
+      const store = loadActivity();
+      const source = currentRecordKind === 'orders' ? store.orders : store.payments;
+      const items = source
+        .filter(r => !phone || String(r.phone || '') === phone)
+        .filter(r => currentStatusFilter === 'all' || normalizeStatus(r.status) === currentStatusFilter);
+
+      if (!items.length) {
+        recordsList.innerHTML = `<div class="msg">لا توجد سجلات مطابقة في هذا التصنيف.</div>`;
+        return;
+      }
+
+      recordsList.innerHTML = items.map(r => {
+        const code = normalizeStatus(r.status);
+        const title = currentRecordKind === 'orders'
+          ? (r.ref || 'طلب خدمة')
+          : (r.method || 'وسيلة دفع');
+        const extra = currentRecordKind === 'orders'
+          ? `الطريقة: ${r.method || '—'}`
+          : (r.ref ? `مرجع: ${r.ref}` : '');
+        return `
+          <div class="record-card">
+            <div class="record-top">
+              <span class="record-title">${title}</span>
+              <span class="badge ${code}">${statusLabel(code)}</span>
+            </div>
+            <div class="record-meta">
+              <span>المبلغ: <strong>${Number(r.amount || 0).toLocaleString('en-US')}</strong></span>
+              ${extra ? `<span>${extra}</span>` : ''}
+              <span>التاريخ: ${r.date || '—'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function syncRecordsFromApi() {
+      const s = loadSession();
+      if (!s || !s.customer) return;
+      setMsg(recordsMsg, 'جاري المزامنة...');
+      try {
+        const res = await postApi({
+          action: currentRecordKind === 'orders' ? 'customer_orders' : 'customer_payments',
+          phone: s.customer.phone,
+          password: s.password
+        });
+        const list = res && (res.orders || res.payments || res.logs);
+        if (res && res.ok && Array.isArray(list)) {
+          const store = loadActivity();
+          const mapped = list.map(item => ({
+            phone: item.phone || s.customer.phone,
+            amount: item.amount,
+            method: item.method || '',
+            ref: item.ref || item.service || '',
+            status: item.status || 'pending',
+            date: item.date || item.created_at || ''
+          }));
+          if (currentRecordKind === 'orders') store.orders = mapped;
+          else store.payments = mapped;
+          saveActivity(store);
+          setMsg(recordsMsg, 'محدّث من الخادم', 'ok');
+        } else {
+          setMsg(recordsMsg, 'عرض السجلات المحلية المسجلة على هذا الجهاز.');
+        }
+      } catch {
+        setMsg(recordsMsg, 'عرض السجلات المحلية المسجلة على هذا الجهاز.');
+      }
+      renderRecords();
+    }
+
+    function openRecordsModal(kind) {
+      if (!loadSession()) {
+        setMsg(authMsg, 'سجل دخولك أولاً لعرض السجل.', 'err');
+        return;
+      }
+      currentRecordKind = kind;
+      currentStatusFilter = 'all';
+      recordsTitle.textContent = kind === 'orders' ? 'طلباتي' : 'دفعاتي';
+      document.querySelectorAll('#statusFilters .chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.status === 'all');
+      });
+      recordsModal.classList.add('open');
+      renderRecords();
+      syncRecordsFromApi();
+    }
+
     window.drawerAction = function(type) {
       drawerBackdrop.classList.remove('open');
       if (type === 'products') {
         if (!loadSession()) return;
         catsGrid.scrollIntoView({ behavior: 'smooth' });
+      } else if (type === 'orders') {
+        openRecordsModal('orders');
+      } else if (type === 'payments') {
+        openRecordsModal('payments');
       } else if (type === 'topup') {
         openTopup();
       } else if (type === 'logout') {
@@ -638,10 +819,6 @@
         showInfo('تواصل معنا', 'واتساب DALILLAC: 0937332519 / 0998361621 — حمص / الأرمن / جانب حلويات الحوراني.');
       } else if (type === 'password') {
         showInfo('تغيير كلمة المرور', 'لتعديل كلمة المرور أو تحديث بيانات الحساب، يرجى التواصل مع الإدارة لتحديثها في لوحة المدير.');
-      } else if (type === 'orders') {
-        showInfo('طلباتي', 'يتم تسجيل طلبات الشحن والخدمات في سجل النظام ومراجعتها من لوحة المدير.');
-      } else if (type === 'payments') {
-        showInfo('دفعاتي', 'طرق الدفع المعتمدة: شام كاش، بيمو، USDT، أو نقداً في المحل.');
       } else if (type === 'statement') {
         const s = loadSession();
         const bal = s && s.customer ? `${Number(s.customer.balance || 0).toLocaleString('en-US')} ${s.customer.currency || 'SYP'}` : '0 SYP';
@@ -666,6 +843,16 @@
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     }
+
+    document.querySelectorAll('#statusFilters .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentStatusFilter = btn.dataset.status;
+        document.querySelectorAll('#statusFilters .chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderRecords();
+      });
+    });
+    document.getElementById('reloadRecordsBtn').addEventListener('click', syncRecordsFromApi);
+    document.getElementById('closeRecordsBtn').addEventListener('click', () => recordsModal.classList.remove('open'));
 
     document.getElementById('toggleLoginPass').addEventListener('click', (e) => {
       const inp = document.getElementById('loginPassword');
@@ -750,6 +937,18 @@
           setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err');
           return;
         }
+        const store = loadActivity();
+        const entry = {
+          phone: s.customer.phone,
+          amount,
+          method,
+          ref,
+          status: 'pending',
+          date: new Date().toLocaleString('en-GB')
+        };
+        store.payments.unshift(entry);
+        if (ref) store.orders.unshift(entry);
+        saveActivity(store);
         topupForm.reset();
         setMsg(topupMsg, 'تم إرسال الطلب إلى لوحة المدير.', 'ok');
       } catch (err) {
