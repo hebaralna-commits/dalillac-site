@@ -15,10 +15,11 @@
       --red-dark: #b91c1c;
       --dark: #1f2937;
       --green: #16a34a;
+      --blue: #2563eb;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -26,7 +27,7 @@
       border-radius: 10px;
       padding: 16px;
     }
-    h1, h2 { margin: 0 0 12px; font-size: 18px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: center; }
     input {
       width: 100%;
@@ -36,18 +37,19 @@
       font-size: 14px;
     }
     button {
-      padding: 10px 14px;
+      padding: 9px 12px;
       border: 0;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       color: #fff;
       background: var(--dark);
     }
     button.red { background: var(--red); }
     button.red:hover { background: var(--red-dark); }
     button.green { background: var(--green); }
+    button.blue { background: var(--blue); }
     button.ghost { background: #e5e7eb; color: #111827; }
     .status { margin-top: 8px; font-size: 13px; color: var(--muted); }
     .status.ok { color: var(--green); font-weight: 700; }
@@ -56,7 +58,9 @@
     th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; vertical-align: middle; }
     th { background: #f9fafb; font-weight: 700; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mini-input { width: 120px; padding: 6px 8px; font-size: 12px; }
+    .mini-input { width: 115px; padding: 6px 8px; font-size: 12px; }
+    .pass-box { display: flex; gap: 4px; align-items: center; }
+    .pass-input { width: 135px; padding: 6px 8px; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -75,7 +79,7 @@
       <h2>إضافة عميل جديد</h2>
       <form id="addCustomerForm" class="row">
         <input id="custName" type="text" placeholder="اسم العميل" required />
-        <input id="custPhone" type="tel" placeholder="رقم الهاتف (مثال: 0999320884)" required />
+        <input id="custPhone" type="tel" placeholder="رقم الهاتف (مثال: 999320884)" required />
         <input id="custGmail" type="email" placeholder="البريد Gmail (مثال: name@gmail.com)" required />
         <input id="custPassword" type="password" placeholder="كلمة المرور" required />
         <button class="red" type="submit">+ إضافة عميل</button>
@@ -84,7 +88,7 @@
     </div>
 
     <div class="card">
-      <h2>قائمة العملاء والأرصدة</h2>
+      <h2>قائمة العملاء والأرصدة وكلمات المرور</h2>
       <div class="row">
         <input id="searchInput" type="search" placeholder="بحث بالاسم أو الرقم أو Gmail..." />
       </div>
@@ -95,6 +99,7 @@
               <th>الاسم</th>
               <th>رقم الهاتف</th>
               <th>Gmail</th>
+              <th>كلمة المرور</th>
               <th>الرصيد الحالي</th>
               <th>مبلغ الشحن / الخصم</th>
               <th>إجراءات</th>
@@ -147,6 +152,13 @@
       return res.json();
     }
 
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeJs(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
     function renderCustomers() {
       const q = (searchInputEl.value || '').trim().toLowerCase();
       const filtered = customers.filter(c =>
@@ -157,13 +169,22 @@
 
       customersBodyEl.innerHTML = filtered.map(c => {
         const gmail = c.gmail || c.email || '';
+        const password = c.password || '';
         const bal = Number(c.balance || 0);
+        const encPhone = encodeURIComponent(c.phone);
         return `
-          <tr data-phone="${encodeURIComponent(c.phone)}">
+          <tr data-phone="${encPhone}">
             <td>${escapeHtml(c.name || '')}</td>
             <td>${escapeHtml(c.phone || '')}</td>
             <td>${escapeHtml(gmail)}</td>
-            <td><strong>${bal.toLocaleString('en-US')}</strong> ${escapeHtml(c.currency || 'ل.س')}</td>
+            <td>
+              <div class="pass-box">
+                <input class="pass-input" type="password" value="${escapeHtml(password)}" aria-label="كلمة المرور" />
+                <button class="ghost" type="button" onclick="togglePass('${escapeJs(c.phone)}', this)">إظهار</button>
+                <button class="blue" type="button" onclick="savePassword('${escapeJs(c.phone)}')">حفظ</button>
+              </div>
+            </td>
+            <td><strong>${bal.toLocaleString('en-US')}</strong> ${escapeHtml(c.currency || 'SYP')}</td>
             <td><input class="mini-input delta-input" type="number" step="any" placeholder="مبلغ الشحن / الخصم" /></td>
             <td>
               <div class="actions">
@@ -174,15 +195,54 @@
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="6">لا يوجد عملاء مطابقون</td></tr>';
+      }).join('') || '<tr><td colspan="7">لا يوجد عملاء مطابقون</td></tr>';
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function getRow(phone) {
+      return customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(phone)}"]`);
     }
-    function escapeJs(s) {
-      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
+
+    window.togglePass = function(phone, btn) {
+      const row = getRow(phone);
+      const input = row && row.querySelector('.pass-input');
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'إخفاء' : 'إظهار';
+    };
+
+    window.savePassword = async function(phone) {
+      const row = getRow(phone);
+      const customer = customers.find(c => String(c.phone) === String(phone));
+      const input = row && row.querySelector('.pass-input');
+      if (!customer || !input) return;
+
+      const newPassword = input.value.trim();
+      if (!newPassword) {
+        setStatus(formStatusEl, 'أدخل كلمة مرور جديدة قبل الحفظ.', 'err');
+        return;
+      }
+
+      setStatus(formStatusEl, `جاري تحديث كلمة مرور ${customer.name || phone}...`);
+      try {
+        const res = await apiPost({
+          action: 'upsert_customer',
+          phone: customer.phone,
+          name: customer.name,
+          gmail: customer.gmail || customer.email || '',
+          email: customer.gmail || customer.email || '',
+          password: newPassword
+        });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'تعذر تحديث كلمة المرور', 'err');
+          return;
+        }
+        setStatus(formStatusEl, `تم تحديث كلمة مرور ${customer.name || phone} بنجاح.`, 'ok');
+        await syncFromSheet();
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ: ' + err.message, 'err');
+      }
+    };
 
     async function syncFromSheet() {
       localStorage.setItem(STORAGE_KEY_API, getApiUrl());
@@ -233,7 +293,7 @@
     });
 
     window.adjustCustomer = async function(phone, sign) {
-      const row = customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(phone)}"]`);
+      const row = getRow(phone);
       const val = Number(row && row.querySelector('.delta-input') ? row.querySelector('.delta-input').value : 0);
       if (!Number.isFinite(val) || val <= 0) {
         setStatus(formStatusEl, 'أدخل مبلغاً أكبر من صفر أولاً.', 'err');
