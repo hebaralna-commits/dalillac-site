@@ -46,6 +46,34 @@
     .badge.pending { background: #fef3c7; color: #92400e; }
     .badge.approved { background: #dcfce7; color: #166534; }
     .badge.rejected { background: #fee2e2; color: #991b1b; }
+    .verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-right: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      vertical-align: middle;
+    }
+    .verify-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+    .verify-btn.is-verified {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #16a34a;
+    }
   </style>
 </head>
 <body>
@@ -102,6 +130,7 @@
           <thead>
             <tr>
               <th>الاسم</th>
+              <th>التوثيق</th>
               <th>رقم الهاتف</th>
               <th>Gmail</th>
               <th>نسبة الربح %</th>
@@ -121,6 +150,7 @@
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const STORAGE_KEY_API = 'dalillac_api_url';
     const STORAGE_KEY_TOKEN = 'dalillac_admin_token';
+    const STORAGE_KEY_VERIFIED = 'dalillac_verified_phones_v1';
 
     const apiUrlEl = document.getElementById('apiUrl');
     const adminTokenEl = document.getElementById('adminToken');
@@ -157,6 +187,27 @@
       if (s.startsWith('00')) return s.slice(2);
       if (s.startsWith('+')) return s.slice(1);
       return s.replace(/^0+/, '');
+    }
+
+    function loadVerifiedMap() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_VERIFIED) || '{}'); }
+      catch { return {}; }
+    }
+
+    function saveVerifiedLocal(phone, verified) {
+      const map = loadVerifiedMap();
+      const key = phoneKey(phone);
+      if (key) map[key] = Boolean(verified);
+      localStorage.setItem(STORAGE_KEY_VERIFIED, JSON.stringify(map));
+    }
+
+    function isCustomerVerified(c) {
+      if (Object.prototype.hasOwnProperty.call(c, 'verified') && c.verified !== undefined && c.verified !== null) {
+        return Boolean(c.verified);
+      }
+      const map = loadVerifiedMap();
+      const key = phoneKey(c.phone);
+      return Boolean(map[key]);
     }
 
     async function apiGet(action = 'bootstrap') {
@@ -224,9 +275,16 @@
         const pct = Number(c.profit_pct || 0);
         const displayPhone = formatDisplayPhone(c.phone);
         const encPhone = encodeURIComponent(displayPhone);
+        const verified = isCustomerVerified(c);
+        const nameCell = `${escapeHtml(c.name || '')}${verified ? ' <span class="verified-pill">✓ موثق</span>' : ''}`;
         return `
           <tr data-phone="${encPhone}">
-            <td>${escapeHtml(c.name || '')}</td>
+            <td>${nameCell}</td>
+            <td>
+              <button class="verify-btn ${verified ? 'is-verified' : ''}" type="button" onclick="toggleVerified('${escapeJs(displayPhone)}')">
+                ${verified ? '✓ موثق' : 'توثيق'}
+              </button>
+            </td>
             <td dir="ltr">${escapeHtml(displayPhone)}</td>
             <td>${escapeHtml(gmail)}</td>
             <td>
@@ -253,12 +311,41 @@
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="8">لا يوجد عملاء مطابقون</td></tr>';
+      }).join('') || '<tr><td colspan="9">لا يوجد عملاء مطابقون</td></tr>';
     }
 
     function getRow(phone) {
       return customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(formatDisplayPhone(phone))}"]`);
     }
+
+    window.toggleVerified = async function(phone) {
+      const customer = customers.find(c => phoneKey(c.phone) === phoneKey(phone));
+      if (!customer) return;
+      const nextVerified = !isCustomerVerified(customer);
+      setStatus(formStatusEl, 'جاري تحديث حالة التوثيق...');
+
+      try {
+        const res = await apiPost({
+          action: 'set_verified',
+          phone: formatDisplayPhone(customer.phone),
+          verified: nextVerified
+        });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'تعذر تحديث التوثيق في الجدول.', 'err');
+          return;
+        }
+        saveVerifiedLocal(phone, nextVerified);
+        customer.verified = nextVerified;
+        renderCustomers();
+        setStatus(
+          formStatusEl,
+          nextVerified ? `تم توثيق حساب ${customer.name || phone}.` : `تم إلغاء توثيق حساب ${customer.name || phone}.`,
+          'ok'
+        );
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ في الاتصال عند التوثيق: ' + err.message, 'err');
+      }
+    };
 
     window.saveProfit = async function(phone) {
       const row = getRow(phone);
