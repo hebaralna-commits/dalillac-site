@@ -6,16 +6,15 @@
   <title>DALILLAC | المتجر</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #121826;
-      --card: #171f33;
-      --border: #28334d;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #090b10;
+      --surface: #12151d;
+      --card: #181c26;
+      --border: #2b3140;
+      --text: #ffffff;
+      --muted: #cbd5e1;
       --red: #dc2626;
       --red-dark: #991b1b;
       --green: #22c55e;
-      --white: #ffffff;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -25,9 +24,8 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(11, 15, 25, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 2px solid var(--red);
+      background: #090b10;
+      border-bottom: 3px solid var(--red);
       padding: 10px 14px;
     }
     .topbar-inner {
@@ -36,27 +34,27 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
     .brand-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px 12px;
+      direction: ltr;
+      unicode-bidi: isolate;
+      background: var(--red);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 7px 14px;
       font-weight: 900;
       font-size: 16px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .brand-pill span { color: var(--red); }
     .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .icon-btn, .bal-pill {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 8px 12px;
       font-size: 13px;
       font-weight: 800;
@@ -64,14 +62,14 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
     .bal-pill strong { color: var(--green); }
-    .icon-btn.red { background: var(--red); border-color: var(--red); color: var(--white); }
-    .icon-btn.red:hover { background: var(--red-dark); }
+    .icon-btn:hover, .bal-pill:hover { border-color: var(--red); }
 
     .wrap { max-width: 960px; margin: 14px auto 32px; padding: 0 12px; display: grid; gap: 14px; }
 
-    /* Search & Auth */
+    /* Panels & Auth */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -90,7 +88,7 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .tab-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .tab-btn.active { background: var(--red); border-color: var(--red); color: #ffffff; }
     .grid-auth { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
     input, select {
       width: 100%;
@@ -102,32 +100,32 @@
       font-size: 14px;
     }
     button.btn {
-      padding: 10px 14px;
+      padding: 10px 16px;
       border: 0;
       border-radius: 10px;
       font-weight: 800;
       cursor: pointer;
-      color: #fff;
+      color: #ffffff;
       background: var(--red);
     }
     button.btn:hover { background: var(--red-dark); }
-    button.btn.green { background: #16a34a; }
-    button.btn.ghost { background: #26314a; color: #fff; }
+    button.btn.ghost { background: #272d3b; color: #ffffff; }
 
     /* Banner */
     .banner {
-      background: linear-gradient(135deg, #1b0b10 0%, #7f1d1d 52%, #0b0f19 100%);
-      border: 1px solid rgba(220, 38, 38, 0.55);
+      background: linear-gradient(135deg, #090b10 0%, #991b1b 55%, #dc2626 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 18px;
-      padding: 18px;
+      padding: 20px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .banner h1 { margin: 0; font-size: 20px; font-weight: 900; }
-    .banner p { margin: 4px 0 0; color: #e2e8f0; font-size: 13px; }
+    .banner h1 { margin: 0; font-size: 21px; font-weight: 900; color: #ffffff; }
+    .banner .btn { background: #090b10; border: 1px solid rgba(255,255,255,0.22); }
+    .banner .btn:hover { background: #181c26; }
 
     /* Account Strip */
     .account-strip {
@@ -142,8 +140,8 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .acc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
-    .acc-meta span strong { color: var(--white); }
+    .acc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+    .acc-meta span strong { color: #ffffff; }
 
     /* Categories 2-col Grid */
     .cats-grid {
@@ -165,26 +163,26 @@
     .cat-thumb {
       height: 112px;
       border-radius: 13px;
-      background: linear-gradient(145deg, #2a0d14 0%, #dc2626 55%, #111827 100%);
+      background: linear-gradient(145deg, #090b10 0%, #991b1b 52%, #dc2626 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.14);
     }
     .cat-thumb .tag {
-      background: rgba(11, 15, 25, 0.72);
-      color: #fff;
+      background: #090b10;
+      color: #ffffff;
       font-size: 11px;
       font-weight: 800;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 6px;
     }
-    .cat-thumb .big { font-size: 18px; font-weight: 900; color: #fff; }
-    .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
+    .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
+    .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; color: #ffffff; }
 
     .msg { font-size: 13px; color: var(--muted); }
     .msg.ok { color: var(--green); font-weight: 800; }
@@ -195,7 +193,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 15, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
@@ -221,12 +219,11 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand-pill">DALI<span>LLAC</span></div>
+      <div class="brand-pill">DALILLAC</div>
       <div class="top-actions">
         <button id="refreshBtn" class="bal-pill" type="button" title="تحديث الرصيد من المدير">
           الرصيد <strong id="topBalance">0 SYP</strong>
         </button>
-        <button id="openTopupBtn" class="icon-btn red" type="button">+ إضافة رصيد</button>
         <button id="logoutBtn" class="icon-btn hidden" type="button">خروج</button>
       </div>
     </div>
@@ -265,7 +262,6 @@
     <section class="banner">
       <div>
         <h1>أهلاً بك في DALILLAC STORE</h1>
-        <p>شحن فوري، أرصدة واتصالات، فواتير وباقات، ومزامنة مباشرة مع رصيدك.</p>
       </div>
       <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
     </section>
@@ -469,7 +465,6 @@
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
     }
-    document.getElementById('openTopupBtn').addEventListener('click', openTopup);
     document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
     document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
 
