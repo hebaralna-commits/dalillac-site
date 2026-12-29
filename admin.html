@@ -7,84 +7,27 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-    body {
-      background: #f4f5f7;
-      color: #1f2937;
-      padding: 18px 4% 40px;
-      max-width: 1080px;
-      margin: 0 auto;
-    }
-    header {
-      background: #ffffff;
-      border-bottom: 2px solid #e50914;
-      border-radius: 14px;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-    }
+    body { background: #f4f5f7; color: #1f2937; padding: 18px 4% 40px; max-width: 1080px; margin: 0 auto; }
+    header { background: #fff; border-bottom: 2px solid #e50914; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
     .brand-wrap { display: flex; align-items: center; gap: 10px; }
-    .brand-mark {
-      width: 34px; height: 34px; background: #e50914; color: #fff;
-      border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-top: 4px solid #dc2626;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
-    }
-    .row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-      align-items: center;
-    }
-    input {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 13.5px;
-      background: #ffffff;
-      color: #111827;
-    }
-    button {
-      border: none;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-    .btn-red { background: #dc2626; color: #ffffff; }
-    .btn-red:hover { background: #b91c1c; }
-    .btn-dark { background: #1f2937; color: #ffffff; }
+    .brand-mark { width: 34px; height: 34px; background: #e50914; color: #fff; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-top: 4px solid #dc2626; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; align-items: center; }
+    input { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fff; color: #111827; }
+    button { border: none; padding: 8px 13px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-dark { background: #1f2937; color: #fff; }
     .btn-light { background: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; }
-    .btn-ok { background: #15803d; color: #ffffff; }
-    .btn-wa { background: #22c55e; color: #ffffff; }
-    .pill {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-    }
+    .btn-ok { background: #15803d; color: #fff; }
+    .btn-wa { background: #22c55e; color: #fff; }
+    .pill { background: #f9fafb; border: 1px solid #e5e7eb; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; }
     .table-wrap { overflow-x: auto; margin-top: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td { padding: 10px; border-bottom: 1px solid #f1f5f9; text-align: right; vertical-align: middle; }
     th { background: #f8fafc; font-weight: 800; color: #334155; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .msg { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #15803d; }
+    .err { color: #b91c1c; }
   </style>
 </head>
 <body>
@@ -93,11 +36,20 @@
       <div class="brand-mark">D</div>
       <div>
         <h1 style="font-size:18px;font-weight:800;">لوحة المدير — DALILLAC</h1>
-        <div style="font-size:12px;color:#6b7280;">إدارة العملاء، شحن الأرصدة، وتحديد سعر الصرف</div>
+        <div style="font-size:12px;color:#6b7280;">مرتبط بقاعدة Google Sheets عبر Apps Script</div>
       </div>
     </div>
     <div class="pill">سعر الصرف الحالي: 1 $ = <strong id="rateBadge">15,000</strong> ل.س</div>
   </header>
+
+  <section class="card">
+    <h2 style="font-size:16px;font-weight:800;">إعدادات الاتصال (ADMIN_TOKEN)</h2>
+    <div class="row">
+      <input type="password" id="adminToken" placeholder="أدخل ADMIN_TOKEN المطابق لـ Script Properties" oninput="saveToken()" />
+      <button class="btn-dark" type="button" onclick="syncAll()">مزامنة وتحديث من الجدول</button>
+    </div>
+    <div class="msg" id="syncMsg"></div>
+  </section>
 
   <section class="card">
     <h2 style="font-size:16px;font-weight:800;">تحديد سعر الصرف (للمدير فقط)</h2>
@@ -158,31 +110,62 @@
   </section>
 
   <script>
+    const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
     const DEFAULT_RATE = 15000;
-    const RATE_KEY = 'dalillac_rate_syp';
-    const CUSTOMERS_KEY = 'dalillac_admin_customers_v1';
-    const LOGS_KEY = 'dalillac_admin_logs_v1';
+    const TOKEN_KEY = 'dalillac_admin_token';
 
-    let rate = Number(localStorage.getItem(RATE_KEY)) || DEFAULT_RATE;
-    let customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '[]');
-    let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+    let rate = DEFAULT_RATE;
+    let customers = [];
+    let logs = [];
+
+    document.getElementById('adminToken').value = localStorage.getItem(TOKEN_KEY) || '';
 
     function fmt(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+    function getToken() { return (document.getElementById('adminToken').value || '').trim(); }
+    function saveToken() { localStorage.setItem(TOKEN_KEY, getToken()); }
 
-    function saveRate() {
-      const val = parseFloat(document.getElementById('rateInput').value);
-      if (!Number.isFinite(val) || val <= 0) return alert('أدخل سعر صرف صحيحاً أكبر من 0.');
-      rate = val;
-      localStorage.setItem(RATE_KEY, String(rate));
-      document.getElementById('rateMsg').textContent = `تم حفظ سعر الصرف: 1 $ = ${fmt(rate)} ل.س`;
-      renderRate();
+    function setMsg(id, text, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = isError ? 'msg err' : 'msg';
     }
 
-    function resetRate() {
-      rate = DEFAULT_RATE;
-      localStorage.setItem(RATE_KEY, String(rate));
-      document.getElementById('rateMsg').textContent = 'تمت استعادة السعر الافتراضي 15,000 ل.س.';
-      renderRate();
+    async function apiPost(payload) {
+      if (!API_URL || API_URL.includes('PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE')) {
+        throw new Error('ضع رابط Apps Script (/exec) داخل API_URL أولاً.');
+      }
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, token: getToken() })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'فشل تنفيذ الطلب في Apps Script');
+      return data;
+    }
+
+    async function syncAll() {
+      try {
+        setMsg('syncMsg', 'جاري المزامنة مع Google Sheets...');
+        const res = await fetch(`${API_URL}?action=bootstrap`);
+        const data = await res.json();
+        if (data.rate) rate = Number(data.rate) || DEFAULT_RATE;
+        if (Array.isArray(data.customers)) {
+          customers = data.customers.map((c, i) => ({
+            id: c.phone || i,
+            name: c.name || '',
+            phone: String(c.phone || ''),
+            balanceSyp: Number(c.balance) || 0
+          }));
+        }
+        if (Array.isArray(data.logs)) logs = data.logs;
+        renderRate();
+        renderCustomers();
+        renderLogs();
+        setMsg('syncMsg', 'تمت المزامنة بنجاح.');
+      } catch (err) {
+        setMsg('syncMsg', `تعذر المزامنة: ${err.message}`, true);
+      }
     }
 
     function renderRate() {
@@ -190,40 +173,56 @@
       document.getElementById('rateInput').value = rate;
     }
 
-    function persist() {
-      localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
-      localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
-      renderCustomers();
-      renderLogs();
+    async function saveRate() {
+      const val = parseFloat(document.getElementById('rateInput').value);
+      if (!Number.isFinite(val) || val <= 0) return alert('أدخل سعر صرف صحيحاً أكبر من 0.');
+      try {
+        await apiPost({ action: 'set_rate', rate: val });
+        rate = val;
+        renderRate();
+        setMsg('rateMsg', `تم حفظ سعر الصرف: 1 $ = ${fmt(rate)} ل.س`);
+      } catch (err) {
+        setMsg('rateMsg', err.message, true);
+      }
     }
 
-    function addCustomer() {
+    function resetRate() {
+      document.getElementById('rateInput').value = DEFAULT_RATE;
+      saveRate();
+    }
+
+    async function addCustomer() {
       const name = document.getElementById('cName').value.trim();
       const phone = document.getElementById('cPhone').value.trim();
       const bal = Math.max(0, Number(document.getElementById('cBal').value) || 0);
       if (!name || !phone) return alert('يرجى إدخال اسم العميل ورقم الموبايل.');
-      customers.unshift({ id: Date.now(), name, phone, balanceSyp: bal });
-      if (bal > 0) logs.unshift({ customer: `${name} (${phone})`, type: 'رصيد ابتدائي', amount: bal, after: bal });
-      document.getElementById('cName').value = '';
-      document.getElementById('cPhone').value = '';
-      document.getElementById('cBal').value = '0';
-      persist();
+      try {
+        await apiPost({ action: 'upsert_customer', name, phone, balance: bal, currency: 'SYP', status: 'active' });
+        document.getElementById('cName').value = '';
+        document.getElementById('cPhone').value = '';
+        document.getElementById('cBal').value = '0';
+        await syncAll();
+      } catch (err) {
+        setMsg('syncMsg', err.message, true);
+      }
     }
 
-    function adjustBalance(index, sign) {
+    async function adjustBalance(index, sign) {
       const input = document.getElementById('amt_' + index);
       const amt = Number(input.value);
       if (!Number.isFinite(amt) || amt <= 0) return alert('أدخل مبلغاً صحيحاً.');
       const c = customers[index];
-      const nextBal = Math.max(0, (Number(c.balanceSyp) || 0) + sign * amt);
-      c.balanceSyp = nextBal;
-      logs.unshift({
-        customer: `${c.name} (${c.phone})`,
-        type: sign > 0 ? 'شحن رصيد' : 'خصم رصيد',
-        amount: sign * amt,
-        after: nextBal
-      });
-      persist();
+      try {
+        await apiPost({
+          action: 'adjust_balance',
+          phone: c.phone,
+          delta: sign * amt,
+          type: sign > 0 ? 'شحن رصيد' : 'خصم رصيد'
+        });
+        await syncAll();
+      } catch (err) {
+        setMsg('syncMsg', err.message, true);
+      }
     }
 
     function notifyWhatsApp(index) {
@@ -234,10 +233,15 @@
       window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
-    function removeCustomer(index) {
+    async function removeCustomer(index) {
       if (!confirm('هل تريد حذف هذا العميل من القائمة؟')) return;
-      customers.splice(index, 1);
-      persist();
+      const c = customers[index];
+      try {
+        await apiPost({ action: 'delete_customer', phone: c.phone });
+        await syncAll();
+      } catch (err) {
+        setMsg('syncMsg', err.message, true);
+      }
     }
 
     function renderCustomers() {
@@ -277,17 +281,16 @@
       }
       body.innerHTML = logs.slice(0, 50).map(l => `
         <tr>
-          <td>${l.customer}</td>
-          <td>${l.type}</td>
-          <td style="color:${l.amount >= 0 ? '#15803d' : '#b91c1c'};font-weight:800;">${l.amount >= 0 ? '+' : ''}${fmt(l.amount)} ل.س</td>
+          <td>${l.customer || ''}</td>
+          <td>${l.type || ''}</td>
+          <td style="color:${Number(l.amount) >= 0 ? '#15803d' : '#b91c1c'};font-weight:800;">${Number(l.amount) >= 0 ? '+' : ''}${fmt(l.amount)} ل.س</td>
           <td>${fmt(l.after)} ل.س</td>
         </tr>
       `).join('');
     }
 
     renderRate();
-    renderCustomers();
-    renderLogs();
+    syncAll();
   </script>
 </body>
 </html>
