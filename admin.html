@@ -83,7 +83,7 @@
       <h2>إضافة عميل جديد</h2>
       <form id="addCustomerForm" class="row">
         <input id="custName" type="text" placeholder="اسم العميل" required />
-        <input id="custPhone" type="tel" placeholder="رقم الهاتف (مثال: 999320884)" required />
+        <input id="custPhone" type="tel" placeholder="رقم الهاتف (مثال: 0999320884)" required />
         <input id="custGmail" type="email" placeholder="البريد Gmail (مثال: name@gmail.com)" required />
         <input id="custPassword" type="password" placeholder="كلمة المرور" required />
         <input id="custProfit" type="number" min="0" max="500" step="0.5" placeholder="نسبة الربح % (مثال: 5)" />
@@ -144,6 +144,21 @@
       el.className = 'status ' + type;
     }
 
+    function formatDisplayPhone(phone) {
+      const s = String(phone || '').replace(/[\s\-()]/g, '').trim();
+      if (!s) return '';
+      if (s.startsWith('+') || s.startsWith('00')) return s;
+      if (/^9\d{8}$/.test(s)) return '0' + s;
+      return s;
+    }
+
+    function phoneKey(phone) {
+      const s = formatDisplayPhone(phone);
+      if (s.startsWith('00')) return s.slice(2);
+      if (s.startsWith('+')) return s.slice(1);
+      return s.replace(/^0+/, '');
+    }
+
     async function apiGet(action = 'bootstrap') {
       const url = new URL(getApiUrl());
       url.searchParams.set('action', action);
@@ -171,6 +186,7 @@
       requestsBodyEl.innerHTML = topupRequests.map(r => {
         const st = r.status || 'pending';
         const label = st === 'approved' ? 'معتمد' : (st === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة');
+        const displayPhone = formatDisplayPhone(r.phone || '');
         const btns = st === 'pending'
           ? `<div class="actions">
                <button class="green" type="button" onclick="resolveTopup(${Number(r.row)}, 'approved')">اعتماد</button>
@@ -180,7 +196,7 @@
         return `
           <tr>
             <td>${escapeHtml(r.name || '')}</td>
-            <td>${escapeHtml(r.phone || '')}</td>
+            <td dir="ltr">${escapeHtml(displayPhone)}</td>
             <td><strong>${Number(r.amount || 0).toLocaleString('en-US')}</strong></td>
             <td>${escapeHtml(r.note || '')}</td>
             <td><span class="badge ${escapeHtml(st)}">${label}</span></td>
@@ -192,43 +208,47 @@
 
     function renderCustomers() {
       const q = (searchInputEl.value || '').trim().toLowerCase();
-      const filtered = customers.filter(c =>
-        String(c.name || '').toLowerCase().includes(q) ||
-        String(c.phone || '').toLowerCase().includes(q) ||
-        String(c.gmail || c.email || '').toLowerCase().includes(q)
-      );
+      const qPhone = phoneKey(q);
+      const filtered = customers.filter(c => {
+        const displayPhone = formatDisplayPhone(c.phone);
+        return String(c.name || '').toLowerCase().includes(q) ||
+          displayPhone.toLowerCase().includes(q) ||
+          (qPhone && phoneKey(c.phone).includes(qPhone)) ||
+          String(c.gmail || c.email || '').toLowerCase().includes(q);
+      });
 
       customersBodyEl.innerHTML = filtered.map(c => {
         const gmail = c.gmail || c.email || '';
         const password = c.password || '';
         const bal = Number(c.balance || 0);
         const pct = Number(c.profit_pct || 0);
-        const encPhone = encodeURIComponent(c.phone);
+        const displayPhone = formatDisplayPhone(c.phone);
+        const encPhone = encodeURIComponent(displayPhone);
         return `
           <tr data-phone="${encPhone}">
             <td>${escapeHtml(c.name || '')}</td>
-            <td>${escapeHtml(c.phone || '')}</td>
+            <td dir="ltr">${escapeHtml(displayPhone)}</td>
             <td>${escapeHtml(gmail)}</td>
             <td>
               <div class="pct-box">
                 <input class="pct-input" type="number" min="0" max="500" step="0.5" value="${escapeHtml(pct)}" aria-label="نسبة الربح" />
-                <button class="blue" type="button" onclick="saveProfit('${escapeJs(c.phone)}')">حفظ</button>
+                <button class="blue" type="button" onclick="saveProfit('${escapeJs(displayPhone)}')">حفظ</button>
               </div>
             </td>
             <td>
               <div class="pass-box">
                 <input class="pass-input" type="password" value="${escapeHtml(password)}" aria-label="كلمة المرور" />
-                <button class="ghost" type="button" onclick="togglePass('${escapeJs(c.phone)}', this)">إظهار</button>
-                <button class="blue" type="button" onclick="savePassword('${escapeJs(c.phone)}')">حفظ</button>
+                <button class="ghost" type="button" onclick="togglePass('${escapeJs(displayPhone)}', this)">إظهار</button>
+                <button class="blue" type="button" onclick="savePassword('${escapeJs(displayPhone)}')">حفظ</button>
               </div>
             </td>
             <td><strong>${bal.toLocaleString('en-US')}</strong> ${escapeHtml(c.currency || 'SYP')}</td>
             <td><input class="mini-input delta-input" type="number" step="any" placeholder="مبلغ الشحن / الخصم" /></td>
             <td>
               <div class="actions">
-                <button class="green" type="button" onclick="adjustCustomer('${escapeJs(c.phone)}', 1)">+ شحن</button>
-                <button class="red" type="button" onclick="adjustCustomer('${escapeJs(c.phone)}', -1)">- خصم</button>
-                <button class="ghost" type="button" onclick="deleteCustomer('${escapeJs(c.phone)}')">حذف</button>
+                <button class="green" type="button" onclick="adjustCustomer('${escapeJs(displayPhone)}', 1)">+ شحن</button>
+                <button class="red" type="button" onclick="adjustCustomer('${escapeJs(displayPhone)}', -1)">- خصم</button>
+                <button class="ghost" type="button" onclick="deleteCustomer('${escapeJs(displayPhone)}')">حذف</button>
               </div>
             </td>
           </tr>
@@ -237,7 +257,7 @@
     }
 
     function getRow(phone) {
-      return customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(phone)}"]`);
+      return customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(formatDisplayPhone(phone))}"]`);
     }
 
     window.saveProfit = async function(phone) {
@@ -289,7 +309,7 @@
 
     window.savePassword = async function(phone) {
       const row = getRow(phone);
-      const customer = customers.find(c => String(c.phone) === String(phone));
+      const customer = customers.find(c => phoneKey(c.phone) === phoneKey(phone));
       const input = row && row.querySelector('.pass-input');
       if (!customer || !input) return;
 
@@ -303,7 +323,7 @@
       try {
         const res = await apiPost({
           action: 'upsert_customer',
-          phone: customer.phone,
+          phone: formatDisplayPhone(customer.phone),
           name: customer.name,
           gmail: customer.gmail || customer.email || '',
           email: customer.gmail || customer.email || '',
@@ -344,7 +364,7 @@
     document.getElementById('addCustomerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('custName').value.trim();
-      const phone = document.getElementById('custPhone').value.trim();
+      const phone = formatDisplayPhone(document.getElementById('custPhone').value.trim());
       const gmail = document.getElementById('custGmail').value.trim().toLowerCase();
       const password = document.getElementById('custPassword').value;
       const profitRaw = document.getElementById('custProfit').value;
