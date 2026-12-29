@@ -367,7 +367,7 @@
         <div id="unverifiedTopupNote" class="unverified-note hidden">
           الشحن عبر شام كاش متاح فقط للحسابات الموثقة. يمكنك الشحن نقداً في المحل أو التواصل مع الإدارة لتوثيق حسابك.
         </div>
-        <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (اختياري)" />
+        <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (مطلوب)" required />
         <div id="topupMsg" class="msg"></div>
         <div class="modal-actions">
           <button class="btn" type="submit">إرسال الدفعة</button>
@@ -876,6 +876,10 @@
       const ref = document.getElementById('topupRef').value.trim();
       if (!Number.isFinite(amount) || amount <= 0) {
         setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err');
+        return;
+      }
+      if (!ref) {
+        setMsg(topupMsg, 'يرجى إدخال رقم العملية قبل الإرسال.', 'err');
         return;
       }
       if (method === 'شام كاش' && !isVerified) {
