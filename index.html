@@ -6,112 +6,196 @@
   <title>DALILLAC | المتجر</title>
   <style>
     :root {
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --bg: #0b0f19;
+      --surface: #121826;
+      --card: #171f33;
+      --border: #28334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
       --red: #dc2626;
       --red-dark: #991b1b;
-      --black: #0b0f19;
-      --green: #16a34a;
+      --green: #22c55e;
+      --white: #ffffff;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: var(--black);
-      color: #fff;
-      border-bottom: 4px solid var(--red);
-      padding: 16px 20px;
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--red);
+      padding: 10px 14px;
     }
-    .header-inner {
-      max-width: 1080px;
+    .topbar-inner {
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
-    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
-    .brand span { color: var(--red); }
-    .wrap { max-width: 1080px; margin: 22px auto; padding: 0 16px; display: grid; gap: 16px; }
-    .card {
-      background: var(--card);
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-top: 4px solid var(--red);
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: 0 4px 14px rgba(11, 15, 25, 0.05);
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.5px;
     }
-    h2 { margin: 0 0 12px; font-size: 18px; font-weight: 900; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .brand-pill span { color: var(--red); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .icon-btn, .bal-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bal-pill strong { color: var(--green); }
+    .icon-btn.red { background: var(--red); border-color: var(--red); color: var(--white); }
+    .icon-btn.red:hover { background: var(--red-dark); }
+
+    .wrap { max-width: 960px; margin: 14px auto 32px; padding: 0 12px; display: grid; gap: 14px; }
+
+    /* Search & Auth */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .tabs { display: flex; gap: 8px; }
     .tab-btn {
-      padding: 9px 15px;
-      border-radius: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: #fff;
-      color: var(--black);
+      background: var(--card);
+      color: var(--text);
       font-weight: 800;
       cursor: pointer;
     }
-    .tab-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .tab-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .grid-auth { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
     input, select {
       width: 100%;
       padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      background: #fff;
+      background: var(--bg);
       color: var(--text);
-    }
-    button {
-      padding: 10px 16px;
-      border: 0;
-      border-radius: 8px;
       font-size: 14px;
+    }
+    button.btn {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
       font-weight: 800;
       cursor: pointer;
       color: #fff;
-      background: var(--black);
+      background: var(--red);
     }
-    button.red { background: var(--red); }
-    button.red:hover { background: var(--red-dark); }
-    button.green { background: var(--green); }
-    button.ghost { background: #e2e8f0; color: var(--black); }
-    .msg { margin-top: 10px; font-size: 13px; color: var(--muted); }
-    .msg.ok { color: var(--green); font-weight: 800; }
-    .msg.err { color: var(--red); font-weight: 800; }
-    .account-box {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    button.btn:hover { background: var(--red-dark); }
+    button.btn.green { background: #16a34a; }
+    button.btn.ghost { background: #26314a; color: #fff; }
+
+    /* Banner */
+    .banner {
+      background: linear-gradient(135deg, #1b0b10 0%, #7f1d1d 52%, #0b0f19 100%);
+      border: 1px solid rgba(220, 38, 38, 0.55);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 12px;
     }
-    .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .stat-val { font-size: 18px; font-weight: 900; margin-top: 4px; }
-    .balance-val { color: var(--green); }
-    .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .svc {
+    .banner h1 { margin: 0; font-size: 20px; font-weight: 900; }
+    .banner p { margin: 4px 0 0; color: #e2e8f0; font-size: 13px; }
+
+    /* Account Strip */
+    .account-strip {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-right: 4px solid var(--black);
-      border-radius: 10px;
-      padding: 14px;
+      border-right: 4px solid var(--red);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .acc-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
+    .acc-meta span strong { color: var(--white); }
+
+    /* Categories 2-col Grid */
+    .cats-grid {
       display: grid;
-      gap: 6px;
-      background: #fff;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
+    .cat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .cat-card:hover { transform: translateY(-2px); border-color: var(--red); }
+    .cat-thumb {
+      height: 112px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #2a0d14 0%, #dc2626 55%, #111827 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .cat-thumb .tag {
+      background: rgba(11, 15, 25, 0.72);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .cat-thumb .big { font-size: 18px; font-weight: 900; color: #fff; }
+    .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
+
+    .msg { font-size: 13px; color: var(--muted); }
+    .msg.ok { color: var(--green); font-weight: 800; }
+    .msg.err { color: #f87171; font-weight: 800; }
     .hidden { display: none; }
 
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(11, 15, 25, 0.65);
+      background: rgba(5, 8, 15, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -121,102 +205,81 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 460px;
-      background: #fff;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-top: 4px solid var(--red);
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 18px;
       display: grid;
       gap: 10px;
     }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+    .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="brand">DALI<span>LLAC</span></div>
-      <div id="headerSession" style="font-size:13px; color:#e2e8f0; font-weight:700;">غير مسجل دخول</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-pill">DALI<span>LLAC</span></div>
+      <div class="top-actions">
+        <button id="refreshBtn" class="bal-pill" type="button" title="تحديث الرصيد من المدير">
+          الرصيد <strong id="topBalance">0 SYP</strong>
+        </button>
+        <button id="openTopupBtn" class="icon-btn red" type="button">+ إضافة رصيد</button>
+        <button id="logoutBtn" class="icon-btn hidden" type="button">خروج</button>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
-    <section id="authSection" class="card">
+    <section id="authSection" class="panel">
       <div class="tabs">
         <button id="tabLogin" class="tab-btn active" type="button">تسجيل الدخول</button>
-        <button id="tabRegister" class="tab-btn" type="button">إنشاء حساب جديد</button>
+        <button id="tabRegister" class="tab-btn" type="button">إنشاء حساب</button>
       </div>
-
-      <form id="loginForm" class="grid">
+      <form id="loginForm" class="grid-auth">
         <input id="loginPhone" type="tel" placeholder="رقم الهاتف (مثال: 999320884)" required />
         <input id="loginPassword" type="password" placeholder="كلمة المرور" required />
-        <button class="red" type="submit">دخول إلى حسابي</button>
+        <button class="btn" type="submit">دخول</button>
       </form>
-
-      <form id="registerForm" class="grid hidden">
+      <form id="registerForm" class="grid-auth hidden">
         <input id="regName" type="text" placeholder="الاسم الكامل" required />
         <input id="regPhone" type="tel" placeholder="رقم الهاتف" required />
-        <input id="regGmail" type="email" placeholder="البريد Gmail (مثال: name@gmail.com)" required />
+        <input id="regGmail" type="email" placeholder="البريد Gmail" required />
         <input id="regPassword" type="password" placeholder="كلمة المرور" required />
-        <button class="red" type="submit">إنشاء الحساب</button>
+        <button class="btn" type="submit">إنشاء الحساب</button>
       </form>
-
       <div id="authMsg" class="msg"></div>
     </section>
 
-    <section id="accountSection" class="card hidden">
-      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 style="margin:0;">حسابي ورصيدي</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button id="openTopupBtn" class="red" type="button">+ إضافة رصيد</button>
-          <button id="refreshBtn" class="green" type="button">تحديث الرصيد من المدير</button>
-          <button id="logoutBtn" class="ghost" type="button">تسجيل الخروج</button>
-        </div>
-      </div>
-
-      <div class="account-box">
-        <div>
-          <div class="stat-label">الاسم</div>
-          <div id="accName" class="stat-val">—</div>
-        </div>
-        <div>
-          <div class="stat-label">رقم الهاتف</div>
-          <div id="accPhone" class="stat-val">—</div>
-        </div>
-        <div>
-          <div class="stat-label">Gmail</div>
-          <div id="accGmail" class="stat-val">—</div>
-        </div>
-        <div>
-          <div class="stat-label">الرصيد الحالي</div>
-          <div id="accBalance" class="stat-val balance-val">0</div>
-        </div>
+    <section id="accountStrip" class="account-strip hidden">
+      <div class="acc-meta">
+        <span>الاسم: <strong id="accName">—</strong></span>
+        <span>الهاتف: <strong id="accPhone">—</strong></span>
+        <span>Gmail: <strong id="accGmail">—</strong></span>
       </div>
       <div id="accountMsg" class="msg"></div>
     </section>
 
-    <section class="card">
-      <h2>الخدمات المتاحة</h2>
-      <div class="services">
-        <div class="svc">
-          <strong>شحن ألعاب وتطبيقات</strong>
-          <span style="font-size:13px; color:var(--muted);">الأسعار تُحتسب حسب تسعير المزود المباشر.</span>
-        </div>
-        <div class="svc">
-          <strong>دفع فواتير وباقات</strong>
-          <span style="font-size:13px; color:var(--muted);">الخصم والإضافة تتم عبر لوحة المدير في DALILLAC-DB.</span>
-        </div>
-        <div class="svc">
-          <strong>مزامنة فورية للحساب</strong>
-          <span style="font-size:13px; color:var(--muted);">أي تعديل على الرصيد أو الحساب من المدير يظهر عند التحديث.</span>
-        </div>
+    <section class="banner">
+      <div>
+        <h1>أهلاً بك في DALILLAC STORE</h1>
+        <p>شحن فوري، أرصدة واتصالات، فواتير وباقات، ومزامنة مباشرة مع رصيدك.</p>
       </div>
+      <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
     </section>
+
+    <section class="panel" style="padding:10px 12px;">
+      <input id="searchCat" type="search" placeholder="ابحث عن قسم أو خدمة..." />
+    </section>
+
+    <section id="catsGrid" class="cats-grid"></section>
   </main>
 
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
-      <h2 id="topupTitle" style="margin:0;">طلب إضافة رصيد</h2>
+      <h2 id="topupTitle">طلب إضافة رصيد</h2>
       <form id="topupForm" style="display:grid; gap:10px;">
         <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المطلوب إضافته" required />
         <select id="topupMethod" required>
@@ -226,10 +289,10 @@
           <option value="نقداً في المحل">نقداً في المحل</option>
         </select>
         <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة (اختياري)" />
-        <div id="topupMsg" class="msg" style="margin:0;"></div>
+        <div id="topupMsg" class="msg"></div>
         <div class="modal-actions">
-          <button class="red" type="submit">إرسال</button>
-          <button id="cancelTopupBtn" class="ghost" type="button">إلغاء</button>
+          <button class="btn" type="submit">إرسال</button>
+          <button id="cancelTopupBtn" class="btn ghost" type="button">إلغاء</button>
         </div>
       </form>
     </div>
@@ -239,16 +302,23 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
 
-    const tabLogin = document.getElementById('tabLogin');
-    const tabRegister = document.getElementById('tabRegister');
-    const loginForm = document.getElementById('loginForm');
-    const registerForm = document.getElementById('registerForm');
-    const authMsg = document.getElementById('authMsg');
-    const authSection = document.getElementById('authSection');
-    const accountSection = document.getElementById('accountSection');
-    const accountMsg = document.getElementById('accountMsg');
-    const headerSession = document.getElementById('headerSession');
+    const CATEGORIES = [
+      { tag: 'قسم الألعاب', big: 'GAMES', title: 'شحن الألعاب' },
+      { tag: 'قسم الشات', big: 'CHAT', title: 'شحن تطبيقات الشات' },
+      { tag: 'الأرصدة والاتصالات', big: 'TELECOM', title: 'الارصدة والاتصالات' },
+      { tag: 'فواتير الإنترنت', big: 'ISP', title: 'فواتير الانترنت' },
+      { tag: 'برامج التصميم', big: 'DESIGN', title: 'برامج التصميم والمونتاج' },
+      { tag: 'الذكاء الاصطناعي', big: 'AI', title: 'الذكاء الاصطناعى' }
+    ];
 
+    const catsGrid = document.getElementById('catsGrid');
+    const searchCat = document.getElementById('searchCat');
+    const authSection = document.getElementById('authSection');
+    const accountStrip = document.getElementById('accountStrip');
+    const authMsg = document.getElementById('authMsg');
+    const accountMsg = document.getElementById('accountMsg');
+    const topBalance = document.getElementById('topBalance');
+    const logoutBtn = document.getElementById('logoutBtn');
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMsg = document.getElementById('topupMsg');
@@ -257,16 +327,12 @@
       el.textContent = text;
       el.className = 'msg ' + type;
     }
-    function saveSession(session) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    }
+    function saveSession(session) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
     function loadSession() {
       try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); }
       catch { return null; }
     }
-    function clearSession() {
-      sessionStorage.removeItem(SESSION_KEY);
-    }
+    function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
 
     async function postApi(payload) {
       const res = await fetch(API_URL, {
@@ -277,75 +343,88 @@
       return res.json();
     }
 
+    function renderCategories() {
+      const q = (searchCat.value || '').trim().toLowerCase();
+      const list = CATEGORIES.filter(c => c.title.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q));
+      catsGrid.innerHTML = list.map(c => `
+        <div class="cat-card" onclick="openTopupWithNote('${c.title}')">
+          <div class="cat-thumb">
+            <span class="tag">${c.tag}</span>
+            <span class="big">${c.big}</span>
+          </div>
+          <div class="cat-title">${c.title}</div>
+        </div>
+      `).join('');
+    }
+
     function renderAccount(customer) {
       if (!customer) {
         authSection.classList.remove('hidden');
-        accountSection.classList.add('hidden');
-        headerSession.textContent = 'غير مسجل دخول';
+        accountStrip.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        topBalance.textContent = '0 SYP';
         return;
       }
       authSection.classList.add('hidden');
-      accountSection.classList.remove('hidden');
-      headerSession.textContent = `${customer.name || ''} (${customer.phone || ''})`;
+      accountStrip.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
       document.getElementById('accName').textContent = customer.name || '—';
       document.getElementById('accPhone').textContent = customer.phone || '—';
       document.getElementById('accGmail').textContent = customer.gmail || customer.email || '—';
       const bal = Number(customer.balance || 0);
-      document.getElementById('accBalance').textContent = `${bal.toLocaleString('en-US')} ${customer.currency || 'SYP'}`;
+      topBalance.textContent = `${bal.toLocaleString('en-US')} ${customer.currency || 'SYP'}`;
     }
 
     async function verifyAndRefresh(phone, password, silent = false) {
-      const data = await postApi({
-        action: 'customer_login',
-        phone: String(phone || '').trim(),
-        password: String(password || '')
-      });
-
+      const data = await postApi({ action: 'customer_login', phone: String(phone || '').trim(), password: String(password || '') });
       if (!data || !data.ok || !data.customer) {
         clearSession();
         renderAccount(null);
-        if (!silent) {
-          setMsg(authMsg, (data && data.error) || 'بيانات الدخول غير صحيحة أو الحساب غير موجود.', 'err');
-        }
+        if (!silent) setMsg(authMsg, (data && data.error) || 'بيانات الدخول غير صحيحة.', 'err');
         return false;
       }
-
       const customer = data.customer;
       saveSession({ phone: customer.phone, password, customer });
       renderAccount(customer);
-      setMsg(accountMsg, 'تمت المزامنة مع لوحة المدير بنجاح.', 'ok');
+      setMsg(accountMsg, 'متزامن مع لوحة المدير', 'ok');
       return true;
     }
 
-    tabLogin.addEventListener('click', () => {
-      tabLogin.classList.add('active');
-      tabRegister.classList.remove('active');
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-      setMsg(authMsg, '');
+    window.openTopupWithNote = function(title) {
+      if (!loadSession()) {
+        setMsg(authMsg, 'سجل دخولك أولاً لإرسال طلب شحن أو خدمة.', 'err');
+        authSection.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      document.getElementById('topupRef').value = title;
+      setMsg(topupMsg, '');
+      topupModal.classList.add('open');
+    };
+
+    document.getElementById('tabLogin').addEventListener('click', () => {
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabRegister').classList.remove('active');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+    });
+    document.getElementById('tabRegister').addEventListener('click', () => {
+      document.getElementById('tabRegister').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('registerForm').classList.remove('hidden');
+      document.getElementById('loginForm').classList.add('hidden');
     });
 
-    tabRegister.addEventListener('click', () => {
-      tabRegister.classList.add('active');
-      tabLogin.classList.remove('active');
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
-      setMsg(authMsg, '');
-    });
-
-    loginForm.addEventListener('submit', async (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const phone = document.getElementById('loginPhone').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      setMsg(authMsg, 'جاري التحقق من الحساب...');
+      setMsg(authMsg, 'جاري التحقق...');
       try {
-        await verifyAndRefresh(phone, password, false);
+        await verifyAndRefresh(document.getElementById('loginPhone').value.trim(), document.getElementById('loginPassword').value, false);
       } catch (err) {
-        setMsg(authMsg, 'خطأ في الاتصال: ' + err.message, 'err');
+        setMsg(authMsg, 'خطأ: ' + err.message, 'err');
       }
     });
 
-    registerForm.addEventListener('submit', async (e) => {
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('regName').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
@@ -358,45 +437,46 @@
           setMsg(authMsg, (res && res.error) || 'تعذر إنشاء الحساب.', 'err');
           return;
         }
-        registerForm.reset();
-        tabLogin.click();
+        e.target.reset();
+        document.getElementById('tabLogin').click();
         document.getElementById('loginPhone').value = phone;
-        setMsg(authMsg, 'تم إنشاء الحساب بنجاح، سجل دخولك الآن.', 'ok');
+        setMsg(authMsg, 'تم إنشاء الحساب، سجل دخولك الآن.', 'ok');
       } catch (err) {
-        setMsg(authMsg, 'خطأ في الاتصال: ' + err.message, 'err');
+        setMsg(authMsg, 'خطأ: ' + err.message, 'err');
       }
     });
 
     document.getElementById('refreshBtn').addEventListener('click', async () => {
       const s = loadSession();
       if (!s) return;
-      setMsg(accountMsg, 'جاري تحديث الرصيد...');
-      try {
-        await verifyAndRefresh(s.phone, s.password, false);
-      } catch (err) {
-        setMsg(accountMsg, 'خطأ في التحديث: ' + err.message, 'err');
-      }
+      setMsg(accountMsg, 'جاري التحديث...');
+      try { await verifyAndRefresh(s.phone, s.password, false); }
+      catch (err) { setMsg(accountMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
+    logoutBtn.addEventListener('click', () => {
       clearSession();
       renderAccount(null);
       setMsg(authMsg, 'تم تسجيل الخروج.');
     });
 
-    document.getElementById('openTopupBtn').addEventListener('click', () => {
+    function openTopup() {
+      if (!loadSession()) {
+        setMsg(authMsg, 'سجل دخولك أولاً لإضافة رصيد.', 'err');
+        authSection.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
       setMsg(topupMsg, '');
       topupModal.classList.add('open');
-    });
-    document.getElementById('cancelTopupBtn').addEventListener('click', () => {
-      topupModal.classList.remove('open');
-    });
+    }
+    document.getElementById('openTopupBtn').addEventListener('click', openTopup);
+    document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
+    document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
 
     topupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const s = loadSession();
       if (!s || !s.customer) return;
-
       const amount = Number(document.getElementById('topupAmount').value);
       const method = document.getElementById('topupMethod').value;
       const ref = document.getElementById('topupRef').value.trim();
@@ -404,27 +484,22 @@
         setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err');
         return;
       }
-
-      setMsg(topupMsg, 'جاري إرسال الطلب...');
+      setMsg(topupMsg, 'جاري الإرسال...');
       try {
-        const res = await postApi({
-          action: 'request_topup',
-          phone: s.customer.phone,
-          name: s.customer.name,
-          amount,
-          method,
-          ref
-        });
+        const res = await postApi({ action: 'request_topup', phone: s.customer.phone, name: s.customer.name, amount, method, ref });
         if (!res || !res.ok) {
-          setMsg(topupMsg, (res && res.error) || 'تعذر تسجيل الطلب في الخادم.', 'err');
+          setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err');
           return;
         }
         topupForm.reset();
-        setMsg(topupMsg, 'تم إرسال طلب الشحن بنجاح، بانتظار اعتماد المدير.', 'ok');
+        setMsg(topupMsg, 'تم إرسال الطلب إلى لوحة المدير.', 'ok');
       } catch (err) {
-        setMsg(topupMsg, 'خطأ في الاتصال: ' + err.message, 'err');
+        setMsg(topupMsg, 'خطأ: ' + err.message, 'err');
       }
     });
+
+    searchCat.addEventListener('input', renderCategories);
+    renderCategories();
 
     (async () => {
       const s = loadSession();
