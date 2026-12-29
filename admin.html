@@ -61,6 +61,10 @@
     .mini-input { width: 115px; padding: 6px 8px; font-size: 12px; }
     .pass-box { display: flex; gap: 4px; align-items: center; }
     .pass-input { width: 135px; padding: 6px 8px; font-size: 12px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.approved { background: #dcfce7; color: #166534; }
+    .badge.rejected { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
@@ -73,6 +77,25 @@
         <button id="syncBtn" type="button">مزامنة وتحديث من الجدول</button>
       </div>
       <div id="connStatus" class="status">جاهز للمزامنة</div>
+    </div>
+
+    <div class="card">
+      <h2>طلبات إضافة الرصيد الواردة من المتجر</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>العميل</th>
+              <th>الهاتف</th>
+              <th>المبلغ</th>
+              <th>الوسيلة / المرجع</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="requestsBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -121,9 +144,11 @@
     const connStatusEl = document.getElementById('connStatus');
     const formStatusEl = document.getElementById('formStatus');
     const customersBodyEl = document.getElementById('customersBody');
+    const requestsBodyEl = document.getElementById('requestsBody');
     const searchInputEl = document.getElementById('searchInput');
 
     let customers = [];
+    let topupRequests = [];
 
     function getApiUrl() {
       return (apiUrlEl.value || localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL).trim();
@@ -157,6 +182,29 @@
     }
     function escapeJs(s) {
       return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function renderRequests() {
+      requestsBodyEl.innerHTML = topupRequests.map(r => {
+        const st = r.status || 'pending';
+        const label = st === 'approved' ? 'معتمد' : (st === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة');
+        const btns = st === 'pending'
+          ? `<div class="actions">
+               <button class="green" type="button" onclick="resolveTopup(${Number(r.row)}, 'approved')">اعتماد</button>
+               <button class="red" type="button" onclick="resolveTopup(${Number(r.row)}, 'rejected')">رفض</button>
+             </div>`
+          : '—';
+        return `
+          <tr>
+            <td>${escapeHtml(r.name || '')}</td>
+            <td>${escapeHtml(r.phone || '')}</td>
+            <td><strong>${Number(r.amount || 0).toLocaleString('en-US')}</strong></td>
+            <td>${escapeHtml(r.note || '')}</td>
+            <td><span class="badge ${escapeHtml(st)}">${label}</span></td>
+            <td>${btns}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6">لا توجد طلبات شحن حالياً</td></tr>';
     }
 
     function renderCustomers() {
@@ -201,6 +249,21 @@
     function getRow(phone) {
       return customersBodyEl.querySelector(`tr[data-phone="${encodeURIComponent(phone)}"]`);
     }
+
+    window.resolveTopup = async function(row, decision) {
+      setStatus(formStatusEl, 'جاري تنفيذ القرار...');
+      try {
+        const res = await apiPost({ action: 'resolve_topup', row, decision });
+        if (!res || !res.ok) {
+          setStatus(formStatusEl, (res && res.error) || 'تعذر تحديث الطلب', 'err');
+          return;
+        }
+        setStatus(formStatusEl, decision === 'approved' ? 'تم اعتماد الطلب وشحن الرصيد.' : 'تم رفض الطلب.', 'ok');
+        await syncFromSheet();
+      } catch (err) {
+        setStatus(formStatusEl, 'خطأ: ' + err.message, 'err');
+      }
+    };
 
     window.togglePass = function(phone, btn) {
       const row = getRow(phone);
@@ -255,6 +318,8 @@
           return;
         }
         customers = Array.isArray(data.customers) ? data.customers : [];
+        topupRequests = Array.isArray(data.topup_requests) ? data.topup_requests : [];
+        renderRequests();
         renderCustomers();
         setStatus(connStatusEl, 'تمت المزامنة بنجاح.', 'ok');
       } catch (err) {
