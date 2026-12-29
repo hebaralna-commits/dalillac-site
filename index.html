@@ -84,13 +84,13 @@
     }
     .search-bar-top.open { display: block; }
 
-    .wrap { max-width: 960px; width: 100%; margin: 16px auto 24px; padding: 0 12px; display: grid; gap: 14px; flex: 1; }
+    .wrap { max-width: 960px; width: 100%; margin: 16px auto 28px; padding: 0 12px; display: grid; gap: 14px; flex: 1; }
 
     /* Auth Landing Card */
     .auth-shell {
       max-width: 480px;
       width: 100%;
-      margin: 10px auto;
+      margin: 12px auto;
       background: linear-gradient(165deg, rgba(220, 38, 38, 0.16) 0%, var(--surface) 42%, var(--card) 100%);
       border: 1px solid var(--border);
       border-radius: 22px;
@@ -233,32 +233,6 @@
     .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
     .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
 
-    /* Bottom Footer */
-    .bottom-bar {
-      max-width: 960px;
-      width: calc(100% - 24px);
-      margin: 0 auto 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .bottom-theme-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 18px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
     /* Drawer */
     .drawer-backdrop {
       position: fixed;
@@ -382,7 +356,7 @@
       <form id="loginForm" style="display:grid; gap:12px;">
         <div class="field">
           <label for="loginPhone">رقم الهاتف</label>
-          <input id="loginPhone" type="tel" placeholder="999320884" required />
+          <input id="loginPhone" type="tel" placeholder="09xxxxxxxx" required />
         </div>
         <div class="field">
           <label for="loginPassword">كلمة المرور</label>
@@ -405,7 +379,7 @@
         </div>
         <div class="field">
           <label for="regPhone">رقم الهاتف</label>
-          <input id="regPhone" type="tel" placeholder="999320884" required />
+          <input id="regPhone" type="tel" placeholder="09xxxxxxxx" required />
         </div>
         <div class="field">
           <label for="regGmail">البريد الإلكتروني (Gmail)</label>
@@ -445,15 +419,6 @@
       <div id="catsGrid" class="cats-grid"></div>
     </section>
   </main>
-
-  <footer class="bottom-bar">
-    <button id="footerThemeBtn" class="bottom-theme-btn" type="button" aria-label="تغيير الثيم" title="تغيير الثيم">🌙</button>
-    <div style="text-align:center;">
-      <div style="font-weight:900; font-size:15px;">DALILLAC Store</div>
-      <div style="font-size:12px; color:var(--muted);">متجر رقمي لشحن الألعاب والتطبيقات والخدمات.</div>
-    </div>
-    <div style="width:40px;"></div>
-  </footer>
 
   <!-- Settings Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop">
@@ -561,7 +526,6 @@
       const icon = isLight ? '☀️' : '🌙';
       document.getElementById('themeLabel').textContent = isLight ? 'الوضع الفاتح' : 'الوضع الليلي';
       document.getElementById('themeIcon').textContent = icon;
-      document.getElementById('footerThemeBtn').textContent = icon;
       localStorage.setItem(THEME_KEY, mode);
     }
 
@@ -712,9 +676,9 @@
     document.getElementById('settingsBtn').addEventListener('click', () => drawerBackdrop.classList.add('open'));
     document.getElementById('closeDrawerBtn').addEventListener('click', () => drawerBackdrop.classList.remove('open'));
     drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.remove('open'); });
-    function toggleTheme() { applyTheme(document.body.classList.contains('light') ? 'dark' : 'light'); }
-    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-    document.getElementById('footerThemeBtn').addEventListener('click', toggleTheme);
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+    });
 
     searchToggleBtn.addEventListener('click', () => {
       topSearchWrap.classList.toggle('open');
