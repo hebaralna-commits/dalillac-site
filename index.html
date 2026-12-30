@@ -83,14 +83,11 @@
       border: 1px solid rgba(34, 197, 94, 0.45);
       vertical-align: middle;
     }
-    body.light .verified-badge {
-      color: #166534;
-      background: #dcfce7;
-      border-color: #86efac;
-    }
+    body.light .verified-badge { color: #166534; background: #dcfce7; border-color: #86efac; }
 
-    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
     .section-head h2 { margin: 0; font-size: 17px; font-weight: 900; }
+    .section-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .cats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .cat-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 10px; display: grid; gap: 8px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
@@ -100,17 +97,30 @@
     .cat-thumb .big { font-size: 18px; font-weight: 900; color: #ffffff; }
     .cat-title { text-align: center; font-size: 15px; font-weight: 900; padding: 2px 4px 4px; }
 
-    .provider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 640px) { .provider-grid { grid-template-columns: 1fr; } }
-    .prod-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: grid; gap: 8px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
+    /* Hierarchical Provider Tree (قوائم المزوّد) */
+    .prov-tree { display: grid; gap: 10px; }
+    .prov-group { border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; }
+    .prov-summary { list-style: none; cursor: pointer; padding: 12px 14px; font-weight: 900; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border-right: 4px solid var(--red); user-select: none; }
+    .prov-summary::-webkit-details-marker { display: none; }
+    .prov-group.level-1 > .prov-summary { background: var(--card); border-right-color: var(--muted); padding-inline-start: 22px; font-size: 14px; }
+    .prov-group.level-2 > .prov-summary { padding-inline-start: 30px; font-size: 13px; }
+    .prov-count { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(220, 38, 38, 0.16); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.35); white-space: nowrap; }
+    body.light .prov-count { color: var(--red-dark); }
+    .prov-body { padding: 10px; display: grid; gap: 8px; }
+    .prov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .prov-grid { grid-template-columns: 1fr; } }
+
+    .prod-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; display: grid; gap: 7px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
     .prod-card:hover { transform: translateY(-2px); border-color: var(--red); }
     .prod-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .prod-name { font-size: 15px; font-weight: 900; }
-    .prod-price { font-size: 14px; font-weight: 900; color: var(--green); white-space: nowrap; }
+    .prod-name { font-size: 14px; font-weight: 900; line-height: 1.4; }
+    .prod-price { font-size: 14px; font-weight: 900; color: var(--green); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
     .prod-path { font-size: 12px; color: var(--muted); }
     .prod-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
     .pill-ok { color: #4ade80; font-weight: 800; }
     .pill-off { color: #f87171; font-weight: 800; }
+    body.light .pill-ok { color: #15803d; }
+    body.light .pill-off { color: #b91c1c; }
 
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none; justify-content: flex-start; z-index: 60; }
     .drawer-backdrop.open { display: flex; }
@@ -131,103 +141,25 @@
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
     .contact-links { display: grid; gap: 10px; }
-    .contact-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      color: var(--text);
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 14px;
-    }
+    .contact-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 14px; }
     .contact-card:hover { border-color: var(--green); }
     .contact-card strong { color: var(--green); direction: ltr; unicode-bidi: isolate; }
     body.light .contact-card strong { color: #15803d; }
 
-    .floating-contact-btn {
-      position: fixed;
-      bottom: 18px;
-      left: 18px;
-      z-index: 50;
-      background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
+    .floating-contact-btn { position: fixed; bottom: 18px; left: 18px; z-index: 50; background: linear-gradient(135deg, #15803d 0%, #22c55e 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 12px 16px; font-size: 14px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4); transition: transform 0.15s ease, filter 0.15s ease; }
     .floating-contact-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
 
-    .calc-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .calc-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; align-items: center; justify-content: center; }
     .calc-value { font-size: 17px; font-weight: 900; color: var(--green); }
     body.light .calc-value { color: #15803d; }
 
-    .shamcash-box {
-      background: var(--card);
-      border: 1px dashed rgba(34, 197, 94, 0.55);
-      border-radius: 12px;
-      padding: 12px;
-      display: grid;
-      gap: 8px;
-    }
+    .shamcash-box { background: var(--card); border: 1px dashed rgba(34, 197, 94, 0.55); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
     .shamcash-label { font-size: 12px; font-weight: 800; color: var(--muted); }
-    .shamcash-code {
-      direction: ltr;
-      unicode-bidi: isolate;
-      text-align: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      font-weight: 800;
-      color: #4ade80;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-      user-select: all;
-      word-break: break-all;
-    }
+    .shamcash-code { direction: ltr; unicode-bidi: isolate; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 800; color: #4ade80; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; user-select: all; word-break: break-all; }
     body.light .shamcash-code { color: #166534; }
-    .copy-btn {
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .copy-btn { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 800; cursor: pointer; }
     .copy-btn:hover { border-color: var(--green); }
-    .unverified-note {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fbbf24;
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 800;
-      line-height: 1.5;
-    }
+    .unverified-note { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 800; line-height: 1.5; }
     body.light .unverified-note { color: #92400e; }
 
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -264,7 +196,7 @@
       </div>
     </div>
     <div id="topSearchWrap" class="search-bar-top">
-      <input id="searchCat" type="search" placeholder="ابحث عن قسم أو منتج..." />
+      <input id="searchCat" type="search" placeholder="ابحث عن قسم أو منتج أو ID..." />
     </div>
   </header>
 
@@ -344,10 +276,14 @@
       <div id="providerSection" class="hidden" style="display:grid; gap:10px;">
         <div class="section-head">
           <h2>منتجات المزوّد المفعّلة</h2>
-          <button id="syncProviderProductsBtn" class="icon-btn" type="button">تحديث المنتجات</button>
+          <div class="section-actions">
+            <button id="expandAllTreeBtn" class="icon-btn" type="button">فتح الكل</button>
+            <button id="collapseAllTreeBtn" class="icon-btn" type="button">طي الكل</button>
+            <button id="syncProviderProductsBtn" class="icon-btn" type="button">تحديث المنتجات</button>
+          </div>
         </div>
         <div id="providerProductsMsg" class="msg"></div>
-        <div id="providerProductsGrid" class="provider-grid"></div>
+        <div id="providerProductsGrid"></div>
       </div>
     </section>
   </main>
@@ -421,7 +357,7 @@
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
         <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
-        <input id="orderAmount" type="number" min="1" step="any" placeholder="قيمة الطلب" required />
+        <input id="orderAmount" type="number" min="0.0001" step="any" placeholder="قيمة الطلب" required />
         <div id="orderMsg" class="msg"></div>
         <div class="modal-actions">
           <button class="btn" type="submit">إرسال الطلب</button>
@@ -431,7 +367,7 @@
     </div>
   </div>
 
-  <!-- Topup Modal (دفعات شحن الرصيد) -->
+  <!-- Topup Modal -->
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">دفعة شحن رصيد</h2>
@@ -504,12 +440,12 @@
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
     const CATEGORIES = [
-      { tag: 'قسم الألعاب', big: 'GAMES', title: 'شحن الألعاب' },
-      { tag: 'قسم الشات', big: 'CHAT', title: 'شحن تطبيقات الشات' },
-      { tag: 'الأرصدة والاتصالات', big: 'TELECOM', title: 'الارصدة والاتصالات' },
-      { tag: 'فواتير الإنترنت', big: 'ISP', title: 'فواتير الانترنت' },
-      { tag: 'برامج التصميم', big: 'DESIGN', title: 'برامج التصميم والمونتاج' },
-      { tag: 'الذكاء الاصطناعي', big: 'AI', title: 'الذكاء الاصطناعى' }
+      { tag: 'قسم الألعاب', big: 'GAMES', title: 'شحن الألعاب', match: ['ألعاب', 'ببجي', 'games', 'بطاقات الشحن'] },
+      { tag: 'قسم الشات', big: 'CHAT', title: 'شحن تطبيقات الشات', match: ['شات', 'chat', 'بيغو'] },
+      { tag: 'الأرصدة والاتصالات', big: 'TELECOM', title: 'الارصدة والاتصالات', match: ['موبايل', 'mtn', 'سيريتل', 'وحدات', 'فواتير'] },
+      { tag: 'فواتير الإنترنت', big: 'ISP', title: 'فواتير الانترنت', match: ['إنترنت', 'انترنت', 'isp'] },
+      { tag: 'برامج التصميم', big: 'DESIGN', title: 'برامج التصميم والمونتاج', match: ['تصميم', 'مونتاج'] },
+      { tag: 'الذكاء الاصطناعي', big: 'AI', title: 'الذكاء الاصطناعى', match: ['ذكاء', 'ai'] }
     ];
 
     const catsGrid = document.getElementById('catsGrid');
@@ -517,6 +453,8 @@
     const providerProductsGrid = document.getElementById('providerProductsGrid');
     const providerProductsMsg = document.getElementById('providerProductsMsg');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
+    const expandAllTreeBtn = document.getElementById('expandAllTreeBtn');
+    const collapseAllTreeBtn = document.getElementById('collapseAllTreeBtn');
     const providerDynamicFields = document.getElementById('providerDynamicFields');
     const orderAccountEl = document.getElementById('orderAccount');
     const searchCat = document.getElementById('searchCat');
@@ -555,6 +493,7 @@
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
     let selectedProviderProduct = null;
+    let activeCategoryFilter = '';
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
@@ -617,6 +556,14 @@
       return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
+    function formatPrice(val) {
+      if (val === '' || val === null || val === undefined) return '—';
+      const num = Number(String(val).replace(',', '.'));
+      if (!Number.isFinite(num)) return '—';
+      const maxFrac = num < 10 ? 4 : 2;
+      return num.toLocaleString('en-US', { maximumFractionDigits: maxFrac });
+    }
+
     async function postApi(payload) {
       const res = await fetch(API_URL, {
         method: 'POST',
@@ -652,7 +599,7 @@
       const q = (searchCat.value || '').trim().toLowerCase();
       const list = CATEGORIES.filter(c => c.title.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q));
       catsGrid.innerHTML = list.map(c => `
-        <div class="cat-card" onclick="openOrderForCategory('${escapeHtml(c.title)}')">
+        <div class="cat-card" onclick="filterByCategoryTitle('${escapeHtml(c.title)}')">
           <div class="cat-thumb">
             <span class="tag">${c.tag}</span>
             <span class="big">${c.big}</span>
@@ -662,35 +609,116 @@
       `).join('');
     }
 
+    window.filterByCategoryTitle = function(title) {
+      activeCategoryFilter = activeCategoryFilter === title ? '' : title;
+      renderProviderProducts();
+      providerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    function buildProviderTree(products) {
+      const root = { label: 'الكل', children: new Map(), items: [] };
+      (products || []).forEach(p => {
+        const rawPath = String(p.fullPath || p.name || 'أخرى');
+        const parts = rawPath.split('/').map(s => s.trim()).filter(Boolean);
+        if (!parts.length) parts.push('أخرى');
+
+        let node = root;
+        parts.forEach((part, idx) => {
+          if (!node.children.has(part)) {
+            node.children.set(part, {
+              label: part,
+              level: idx,
+              children: new Map(),
+              items: []
+            });
+          }
+          node = node.children.get(part);
+        });
+        node.items.push(p);
+      });
+      return root;
+    }
+
+    function countTreeProducts(node) {
+      let total = (node.items || []).length;
+      node.children.forEach(ch => { total += countTreeProducts(ch); });
+      return total;
+    }
+
+    function renderProviderProductCard(p) {
+      const available = p.is_available !== false;
+      const price = p.final_price ?? p.provider_price ?? p.price ?? '';
+      return `
+        <div class="prod-card" onclick="openOrderForProviderProduct('${escapeHtml(String(p.id))}')">
+          <div class="prod-top">
+            <div class="prod-name">${escapeHtml(p.name || 'منتج')}</div>
+            <div class="prod-price">${escapeHtml(formatPrice(price))}</div>
+          </div>
+          <div class="prod-path">${escapeHtml(p.fullPath || '')}</div>
+          <div class="prod-meta">
+            <span>ID: ${escapeHtml(String(p.id))}</span>
+            <span class="${available ? 'pill-ok' : 'pill-off'}">${available ? 'متاح' : 'غير متاح'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProviderTreeHtml(node, expandAll) {
+      const children = Array.from(node.children.values());
+      return children.map(ch => {
+        const innerItems = ch.items.map(renderProviderProductCard).join('');
+        const innerTree = renderProviderTreeHtml(ch, expandAll);
+        const openAttr = expandAll ? 'open' : '';
+        return `
+          <details class="prov-group level-${ch.level}" ${openAttr}>
+            <summary class="prov-summary">
+              <span>${escapeHtml(ch.label)}</span>
+              <span class="prov-count">${countTreeProducts(ch)}</span>
+            </summary>
+            <div class="prov-body">
+              ${innerTree}
+              ${innerItems ? `<div class="prov-grid">${innerItems}</div>` : ''}
+            </div>
+          </details>
+        `;
+      }).join('');
+    }
+
     function renderProviderProducts() {
       const q = (searchCat.value || '').trim().toLowerCase();
+      const catObj = CATEGORIES.find(c => c.title === activeCategoryFilter);
+
       const list = providerProductsCache.filter(p => {
+        if (catObj) {
+          const hay = `${p.fullPath || ''} ${p.name || ''}`.toLowerCase();
+          if (!catObj.match.some(m => hay.includes(m.toLowerCase()))) return false;
+        }
         if (!q) return true;
-        return String(p.name || '').toLowerCase().includes(q) || String(p.fullPath || '').toLowerCase().includes(q);
+        return (
+          String(p.name || '').toLowerCase().includes(q) ||
+          String(p.fullPath || '').toLowerCase().includes(q) ||
+          String(p.id || '').toLowerCase().includes(q)
+        );
       });
 
       if (!list.length) {
-        providerProductsGrid.innerHTML = '';
+        providerProductsGrid.innerHTML = `<div class="msg">لا توجد منتجات مطابقة${activeCategoryFilter ? ` في قسم "${escapeHtml(activeCategoryFilter)}"` : ''}.</div>`;
         return;
       }
 
-      providerProductsGrid.innerHTML = list.map(p => {
-        const available = p.is_available !== false;
-        const price = p.final_price ?? p.provider_price ?? p.price ?? '';
-        return `
-          <div class="prod-card" onclick="openOrderForProviderProduct('${escapeHtml(String(p.id))}')">
-            <div class="prod-top">
-              <div class="prod-name">${escapeHtml(p.name || 'منتج')}</div>
-              <div class="prod-price">${price !== '' ? Number(price).toLocaleString('en-US') : '—'}</div>
-            </div>
-            <div class="prod-path">${escapeHtml(p.fullPath || '')}</div>
-            <div class="prod-meta">
-              <span>ID: ${escapeHtml(String(p.id))}</span>
-              <span class="${available ? 'pill-ok' : 'pill-off'}">${available ? 'متاح' : 'غير متاح'}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
+      const expandAll = Boolean(q || activeCategoryFilter);
+      const tree = buildProviderTree(list);
+      const filterBanner = activeCategoryFilter
+        ? `<div class="msg ok" style="margin-bottom:8px;">الفلتر الحالي: ${escapeHtml(activeCategoryFilter)} (اضغط على القسم مرة أخرى لإلغاء الفلتر)</div>`
+        : '';
+
+      providerProductsGrid.innerHTML = `
+        ${filterBanner}
+        <div class="prov-tree">
+          ${renderProviderTreeHtml(tree, expandAll)}
+          ${tree.items.length ? `<div class="prov-grid">${tree.items.map(renderProviderProductCard).join('')}</div>` : ''}
+        </div>
+      `;
     }
 
     async function loadProviderProducts(silent = false) {
@@ -780,9 +808,7 @@
 
       recordsList.innerHTML = items.map(r => {
         const code = normalizeStatus(r.status);
-        const title = currentRecordKind === 'orders'
-          ? (r.ref || 'طلب خدمة')
-          : (r.method || 'وسيلة دفع');
+        const title = currentRecordKind === 'orders' ? (r.ref || 'طلب خدمة') : (r.method || 'وسيلة دفع');
         const extra = currentRecordKind === 'orders'
           ? (r.method ? `الحساب/المعرف: ${r.method}` : '')
           : (r.ref ? `رقم العملية: ${r.ref}` : '');
@@ -856,6 +882,8 @@
       drawerBackdrop.classList.remove('open');
       if (type === 'products') {
         if (!loadSession()) return;
+        activeCategoryFilter = '';
+        renderProviderProducts();
         catsGrid.scrollIntoView({ behavior: 'smooth' });
       } else if (type === 'orders') {
         openRecordsModal('orders');
@@ -926,19 +954,6 @@
       return true;
     }
 
-    window.openOrderForCategory = function(title) {
-      if (!loadSession()) return;
-      selectedProviderProduct = null;
-      buildProviderDynamicFields([]);
-      orderAccountEl.required = true;
-      orderAccountEl.placeholder = 'ID / رقم الحساب / البريد المطلوب شحنه';
-      document.getElementById('orderService').value = title;
-      document.getElementById('orderAmount').value = '';
-      document.getElementById('orderAmount').readOnly = false;
-      setMsg(orderMsg, '');
-      orderModal.classList.add('open');
-    };
-
     window.openOrderForProviderProduct = function(productId) {
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
@@ -966,10 +981,8 @@
       const method = topupMethodEl.value;
       const rawAmt = Number(topupAmountEl.value);
       const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
-
       if (method === 'شام كاش') {
-        const result = amt * 0.995;
-        topupCalcValueEl.textContent = result.toLocaleString('en-US', { maximumFractionDigits: 4 });
+        topupCalcValueEl.textContent = (amt * 0.995).toLocaleString('en-US', { maximumFractionDigits: 4 });
       } else if (method === 'نقداً في المحل') {
         topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 4 });
       } else {
@@ -989,9 +1002,7 @@
 
       topupAmountWrapEl.classList.toggle('hidden', !hasMethod);
       topupAmountEl.required = hasMethod;
-      if (!hasMethod) {
-        topupAmountEl.value = '';
-      }
+      if (!hasMethod) topupAmountEl.value = '';
       updateTopupCalc();
     }
 
@@ -1009,11 +1020,14 @@
       topupModal.classList.add('open');
     }
 
-    topupMethodEl.addEventListener('change', () => {
-      syncTopupMethodUI();
-      setMsg(topupMsg, '');
+    expandAllTreeBtn.addEventListener('click', () => {
+      providerProductsGrid.querySelectorAll('details.prov-group').forEach(d => { d.open = true; });
+    });
+    collapseAllTreeBtn.addEventListener('click', () => {
+      providerProductsGrid.querySelectorAll('details.prov-group').forEach(d => { d.open = false; });
     });
 
+    topupMethodEl.addEventListener('change', () => { syncTopupMethodUI(); setMsg(topupMsg, ''); });
     topupAmountEl.addEventListener('input', updateTopupCalc);
 
     copyShamcashBtn.addEventListener('click', async () => {
@@ -1194,18 +1208,9 @@
       const method = topupMethodEl.value;
       const amount = Number(topupAmountEl.value);
       const ref = document.getElementById('topupRef').value.trim();
-      if (!method) {
-        setMsg(topupMsg, 'اختر نوع الشحن أولاً.', 'err');
-        return;
-      }
-      if (!Number.isFinite(amount) || amount <= 0) {
-        setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err');
-        return;
-      }
-      if (!ref) {
-        setMsg(topupMsg, 'يرجى إدخال رقم العملية قبل الإرسال.', 'err');
-        return;
-      }
+      if (!method) { setMsg(topupMsg, 'اختر نوع الشحن أولاً.', 'err'); return; }
+      if (!Number.isFinite(amount) || amount <= 0) { setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err'); return; }
+      if (!ref) { setMsg(topupMsg, 'يرجى إدخال رقم العملية قبل الإرسال.', 'err'); return; }
       if (method === 'شام كاش' && !isVerified) {
         setMsg(topupMsg, 'الشحن عبر شام كاش متاح فقط للحسابات الموثقة.', 'err');
         return;
