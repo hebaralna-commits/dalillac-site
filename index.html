@@ -115,6 +115,46 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
+    .contact-links { display: grid; gap: 10px; }
+    .contact-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .contact-card:hover { border-color: var(--green); }
+    .contact-card strong { color: var(--green); direction: ltr; unicode-bidi: isolate; }
+    body.light .contact-card strong { color: #15803d; }
+
+    .floating-contact-btn {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 50;
+      background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .floating-contact-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+
     .calc-box {
       background: var(--card);
       border: 1px solid var(--border);
@@ -288,6 +328,11 @@
     </section>
   </main>
 
+  <button id="floatingContactBtn" class="floating-contact-btn hidden" type="button" aria-label="تواصل معنا" title="تواصل معنا">
+    <span>💬</span>
+    <span>تواصل معنا</span>
+  </button>
+
   <div id="drawerBackdrop" class="drawer-backdrop">
     <aside class="drawer">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -395,6 +440,26 @@
     </div>
   </div>
 
+  <!-- Contact Modal -->
+  <div id="contactModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="modal">
+      <h2 id="contactTitle">تواصل معنا</h2>
+      <div class="contact-links">
+        <a class="contact-card" href="https://wa.me/963937332519" target="_blank" rel="noopener noreferrer">
+          <span>واتس الإدارة</span>
+          <strong>0937332519</strong>
+        </a>
+        <a class="contact-card" href="https://wa.me/963997276054" target="_blank" rel="noopener noreferrer">
+          <span>واتس الاستعلام</span>
+          <strong>0997276054</strong>
+        </a>
+      </div>
+      <div class="modal-actions">
+        <button id="closeContactBtn" class="btn" type="button">حسناً</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Info Modal -->
   <div id="infoModal" class="modal-backdrop">
     <div class="modal">
@@ -427,6 +492,7 @@
     const topSearchWrap = document.getElementById('topSearchWrap');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
     const refreshBtn = document.getElementById('refreshBtn');
+    const floatingContactBtn = document.getElementById('floatingContactBtn');
     const authSection = document.getElementById('authSection');
     const storeSection = document.getElementById('storeSection');
     const authMsg = document.getElementById('authMsg');
@@ -451,6 +517,7 @@
     const unverifiedTopupNoteEl = document.getElementById('unverifiedTopupNote');
     const copyShamcashBtn = document.getElementById('copyShamcashBtn');
     const topupMsg = document.getElementById('topupMsg');
+    const contactModal = document.getElementById('contactModal');
     const infoModal = document.getElementById('infoModal');
 
     let currentRecordKind = 'orders';
@@ -532,6 +599,10 @@
       infoModal.classList.add('open');
     }
 
+    function openContactModal() {
+      contactModal.classList.add('open');
+    }
+
     function setAuthMode(mode) {
       const isReg = mode === 'register';
       document.getElementById('loginForm').classList.toggle('hidden', isReg);
@@ -564,6 +635,7 @@
         storeSection.classList.add('hidden');
         searchToggleBtn.classList.add('hidden');
         refreshBtn.classList.add('hidden');
+        floatingContactBtn.classList.add('hidden');
         topSearchWrap.classList.remove('open');
         topBalance.textContent = '0 SYP';
         drawerBalance.textContent = '0 SYP';
@@ -573,6 +645,7 @@
       storeSection.classList.remove('hidden');
       searchToggleBtn.classList.remove('hidden');
       refreshBtn.classList.remove('hidden');
+      floatingContactBtn.classList.remove('hidden');
       const isVerified = Boolean(customer.verified);
       document.getElementById('accName').innerHTML =
         `${escapeHtml(customer.name || '—')}${isVerified ? ' <span class="verified-badge">✓ موثق</span>' : ''}`;
@@ -703,7 +776,7 @@
         setAuthMode('login');
         setMsg(authMsg, 'تم تسجيل الخروج.');
       } else if (type === 'contact') {
-        showInfo('تواصل معنا', 'واتساب DALILLAC: 0937332519 / 0998361621 — حمص / الأرمن / جانب حلويات الحوراني.');
+        openContactModal();
       } else if (type === 'password') {
         showInfo('تغيير كلمة المرور', 'لتعديل كلمة المرور أو تحديث بيانات الحساب، يرجى التواصل مع الإدارة لتحديثها في لوحة المدير.');
       } else if (type === 'statement') {
@@ -825,6 +898,10 @@
       topSearchWrap.classList.toggle('open');
       if (topSearchWrap.classList.contains('open')) searchCat.focus();
     });
+
+    floatingContactBtn.addEventListener('click', openContactModal);
+    document.getElementById('closeContactBtn').addEventListener('click', () => contactModal.classList.remove('open'));
+    contactModal.addEventListener('click', (e) => { if (e.target === contactModal) contactModal.classList.remove('open'); });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
