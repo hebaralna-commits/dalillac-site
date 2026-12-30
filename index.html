@@ -115,6 +115,18 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
+    .calc-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: grid;
+      gap: 4px;
+    }
+    .calc-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .calc-value { font-size: 17px; font-weight: 900; color: var(--green); }
+    body.light .calc-value { color: #15803d; }
+
     .shamcash-box {
       background: var(--card);
       border: 1px dashed rgba(34, 197, 94, 0.55);
@@ -354,8 +366,8 @@
     <div class="modal">
       <h2 id="topupTitle">دفعة شحن رصيد</h2>
       <form id="topupForm" class="auth-form">
-        <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" required />
         <select id="topupMethod" required>
+          <option value="" selected disabled>اختر نوع الشحن</option>
           <option id="shamcashOption" value="شام كاش">شام كاش</option>
           <option value="نقداً في المحل">نقداً في المحل</option>
         </select>
@@ -366,6 +378,13 @@
         </div>
         <div id="unverifiedTopupNote" class="unverified-note hidden">
           الشحن عبر شام كاش متاح فقط للحسابات الموثقة. يمكنك الشحن نقداً في المحل أو التواصل مع الإدارة لتوثيق حسابك.
+        </div>
+        <div id="topupAmountWrap" class="hidden" style="display:grid; gap:10px;">
+          <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" />
+          <div id="topupCalcBox" class="calc-box">
+            <div id="topupCalcLabel" class="calc-label">الناتج</div>
+            <div id="topupCalcValue" class="calc-value">0</div>
+          </div>
         </div>
         <input id="topupRef" type="text" placeholder="رقم العملية أو ملاحظة التحويل (مطلوب)" required />
         <div id="topupMsg" class="msg"></div>
@@ -426,6 +445,10 @@
     const topupModal = document.getElementById('topupModal');
     const topupForm = document.getElementById('topupForm');
     const topupMethodEl = document.getElementById('topupMethod');
+    const topupAmountWrapEl = document.getElementById('topupAmountWrap');
+    const topupAmountEl = document.getElementById('topupAmount');
+    const topupCalcLabelEl = document.getElementById('topupCalcLabel');
+    const topupCalcValueEl = document.getElementById('topupCalcValue');
     const shamcashSectionEl = document.getElementById('shamcashSection');
     const unverifiedTopupNoteEl = document.getElementById('unverifiedTopupNote');
     const copyShamcashBtn = document.getElementById('copyShamcashBtn');
@@ -701,13 +724,40 @@
       orderModal.classList.add('open');
     };
 
+    function updateTopupCalc() {
+      const method = topupMethodEl.value;
+      const rawAmt = Number(topupAmountEl.value);
+      const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
+
+      if (method === 'شام كاش') {
+        const result = amt * 0.005;
+        topupCalcLabelEl.textContent = 'الناتج (مضروب بـ 0.5%)';
+        topupCalcValueEl.textContent = result.toLocaleString('en-US', { maximumFractionDigits: 4 });
+      } else if (method === 'نقداً في المحل') {
+        topupCalcLabelEl.textContent = 'الناتج (نفس قيمة الرقم)';
+        topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 4 });
+      } else {
+        topupCalcLabelEl.textContent = 'الناتج';
+        topupCalcValueEl.textContent = '0';
+      }
+    }
+
     function syncTopupMethodUI() {
       const s = loadSession();
       const isVerified = Boolean(s && s.customer && s.customer.verified);
-      const isShamcash = topupMethodEl.value === 'شام كاش';
+      const method = topupMethodEl.value;
+      const isShamcash = method === 'شام كاش';
+      const hasMethod = Boolean(method);
 
       shamcashSectionEl.classList.toggle('hidden', !(isShamcash && isVerified));
       unverifiedTopupNoteEl.classList.toggle('hidden', !(isShamcash && !isVerified));
+
+      topupAmountWrapEl.classList.toggle('hidden', !hasMethod);
+      topupAmountEl.required = hasMethod;
+      if (!hasMethod) {
+        topupAmountEl.value = '';
+      }
+      updateTopupCalc();
     }
 
     function openTopup() {
@@ -716,7 +766,8 @@
         setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err');
         return;
       }
-      topupMethodEl.value = 'شام كاش';
+      topupForm.reset();
+      topupMethodEl.value = '';
       syncTopupMethodUI();
       copyShamcashBtn.textContent = 'نسخ الكود';
       setMsg(topupMsg, '');
@@ -727,6 +778,8 @@
       syncTopupMethodUI();
       setMsg(topupMsg, '');
     });
+
+    topupAmountEl.addEventListener('input', updateTopupCalc);
 
     copyShamcashBtn.addEventListener('click', async () => {
       try {
@@ -871,9 +924,13 @@
       const s = loadSession();
       if (!s || !s.customer) return;
       const isVerified = Boolean(s.customer.verified);
-      const amount = Number(document.getElementById('topupAmount').value);
-      const method = document.getElementById('topupMethod').value;
+      const method = topupMethodEl.value;
+      const amount = Number(topupAmountEl.value);
       const ref = document.getElementById('topupRef').value.trim();
+      if (!method) {
+        setMsg(topupMsg, 'اختر نوع الشحن أولاً.', 'err');
+        return;
+      }
       if (!Number.isFinite(amount) || amount <= 0) {
         setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err');
         return;
@@ -912,6 +969,7 @@
         });
         saveActivity(store);
         topupForm.reset();
+        topupMethodEl.value = '';
         syncTopupMethodUI();
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) {
