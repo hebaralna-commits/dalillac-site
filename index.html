@@ -115,7 +115,7 @@
     .tile-art.theme-games { background: linear-gradient(145deg, #090b10 0%, #1e293b 55%, #dc2626 100%); color: #fff; }
 
     .tile-badge { position: absolute; top: 8px; left: 8px; background: rgba(9, 11, 16, 0.82); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); }
-    .tile-mark { font-size: 24px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.1; }
+    .tile-mark { font-size: 20px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.15; word-break: break-word; }
     .tile-sub { font-size: 11px; font-weight: 800; opacity: 0.9; margin-top: 6px; }
     .tile-title { text-align: center; font-size: 14px; font-weight: 900; line-height: 1.35; }
     .tile-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); padding: 0 2px; }
@@ -373,7 +373,7 @@
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
         <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
-        <input id="orderAmount" type="number" min="0.0001" step="any" placeholder="قيمة الطلب" required />
+        <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="قيمة الطلب" required />
         <div id="orderMsg" class="msg"></div>
         <div class="modal-actions">
           <button class="btn" type="submit">إرسال الطلب</button>
@@ -561,9 +561,10 @@
 
     function formatPrice(val) {
       if (val === '' || val === null || val === undefined) return '—';
-      const num = Number(String(val).replace(',', '.'));
-      if (!Number.isFinite(num)) return '—';
-      return num.toLocaleString('en-US', { maximumFractionDigits: num < 10 ? 4 : 2 });
+      const rawStr = String(val).trim();
+      const num = Number(rawStr.replace(',', '.'));
+      if (!Number.isFinite(num)) return rawStr || '—';
+      return num.toLocaleString('en-US', { maximumFractionDigits: 20 });
     }
 
     function detectArtStyle(label) {
@@ -996,8 +997,8 @@
         : 'ID / رقم الحساب / البريد المطلوب شحنه';
       const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
       const amtEl = document.getElementById('orderAmount');
-      amtEl.value = price !== '' ? price : '';
-      amtEl.readOnly = price !== '' && Number(price) > 0;
+      amtEl.value = price !== '' ? Number(String(price).replace(',', '.')) : '';
+      amtEl.readOnly = price !== '' && Number(String(price).replace(',', '.')) > 0;
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1007,9 +1008,9 @@
       const rawAmt = Number(topupAmountEl.value);
       const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
       if (method === 'شام كاش') {
-        topupCalcValueEl.textContent = (amt * 0.995).toLocaleString('en-US', { maximumFractionDigits: 4 });
+        topupCalcValueEl.textContent = (amt * 0.995).toLocaleString('en-US', { maximumFractionDigits: 20 });
       } else if (method === 'نقداً في المحل') {
-        topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 4 });
+        topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 20 });
       } else {
         topupCalcValueEl.textContent = '0';
       }
