@@ -122,6 +122,8 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
+    .extra-fields-grid { display: grid; gap: 10px; }
+
     .contact-links { display: grid; gap: 10px; }
     .contact-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 14px; }
     .contact-card:hover { border-color: var(--green); }
@@ -339,18 +341,53 @@
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="hidden" />
 
-        <div class="field">
-          <label for="orderNumber">الرقم *</label>
-          <input id="orderNumber" type="text" placeholder="الرقم" required />
+        <div id="standardOrderFields" style="display:grid; gap:10px;">
+          <div class="field">
+            <label for="orderNumber">الرقم *</label>
+            <input id="orderNumber" type="text" placeholder="الرقم" required />
+          </div>
+
+          <div class="field">
+            <label for="orderTierSelect">الرصيد *</label>
+            <select id="orderTierSelect" required></select>
+          </div>
+        </div>
+
+        <div id="syriatelWholesaleFields" class="extra-fields-grid hidden">
+          <div class="field">
+            <label for="wholesaleCode">رقم الكود *</label>
+            <input id="wholesaleCode" type="text" minlength="2" maxlength="7" placeholder="أدخل رقم الكود" />
+          </div>
+
+          <div class="field">
+            <label for="wholesaleCity">المحافظة *</label>
+            <select id="wholesaleCity">
+              <option value="" selected disabled>اختر المحافظة</option>
+              <option value="دمشق">دمشق</option>
+              <option value="ريف دمشق">ريف دمشق</option>
+              <option value="حلب">حلب</option>
+              <option value="حمص">حمص</option>
+              <option value="حماة">حماة</option>
+              <option value="اللاذقية">اللاذقية</option>
+              <option value="طرطوس">طرطوس</option>
+              <option value="إدلب">إدلب</option>
+              <option value="درعا">درعا</option>
+              <option value="السويداء">السويداء</option>
+              <option value="القنيطرة">القنيطرة</option>
+              <option value="دير الزور">دير الزور</option>
+              <option value="الرقة">الرقة</option>
+              <option value="الحسكة">الحسكة</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="wholesaleBalance">الرصيد *</label>
+            <input id="wholesaleBalance" type="number" min="10" max="10000" step="any" placeholder="أدخل أي رصيد تريده" />
+          </div>
         </div>
 
         <div class="field">
-          <label for="orderTierSelect">الرصيد *</label>
-          <select id="orderTierSelect" required></select>
-        </div>
-
-        <div class="field">
-          <label for="orderAmount">سعر الفئة *</label>
+          <label id="orderAmountLabel" for="orderAmount">سعر الفئة *</label>
           <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="سعر الفئة" required />
         </div>
 
@@ -434,12 +471,19 @@
 
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
     const TIER_PRICE_OVERRIDES = {};
+    const SYRIATEL_WHOLESALE_MARKUP = 1.048;
 
     const catalogGrid = document.getElementById('catalogGrid');
     const catalogMsg = document.getElementById('catalogMsg');
     const crumbTrail = document.getElementById('crumbTrail');
     const backCatalogBtn = document.getElementById('backCatalogBtn');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
+    const standardOrderFields = document.getElementById('standardOrderFields');
+    const syriatelWholesaleFields = document.getElementById('syriatelWholesaleFields');
+    const wholesaleCodeEl = document.getElementById('wholesaleCode');
+    const wholesaleCityEl = document.getElementById('wholesaleCity');
+    const wholesaleBalanceEl = document.getElementById('wholesaleBalance');
+    const orderAmountLabelEl = document.getElementById('orderAmountLabel');
     const orderNumberEl = document.getElementById('orderNumber');
     const orderTierSelect = document.getElementById('orderTierSelect');
     const orderAmountEl = document.getElementById('orderAmount');
@@ -482,6 +526,7 @@
     let activeFieldId = 'number';
     let activeTierFieldId = 'quantity';
     let activeHasQuantity = false;
+    let isSyriatelWholesaleMode = false;
     let navPath = [];
     let folderNavIndex = [];
 
@@ -543,7 +588,8 @@
       const cleaned = String(val)
         .trim()
         .replace(/[\u066c,]/g, '')
-        .replace(/\u066b/g, '.');
+        .replace(/\u066b/g, '.')
+        .replace(/٫/g, '.');
       return Number(cleaned);
     }
 
@@ -566,6 +612,12 @@
     function isUnitTierProduct(p) {
       const t = normalizeArabic(`${p?.name || ''} ${p?.fullPath || ''}`);
       return t.includes('وحدات') || t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('mtn');
+    }
+
+    function isSyriatelWholesaleProduct(prod) {
+      if (!prod) return false;
+      if (String(prod.id) === '2') return true;
+      return normalizeArabic(prod.name || '').includes('جملة وحدات سيريتل');
     }
 
     function getUnitRate(p) {
@@ -953,7 +1005,7 @@
     }
 
     function updateOrderPriceFromTier() {
-      if (!selectedProviderProduct) return;
+      if (!selectedProviderProduct || isSyriatelWholesaleMode) return;
       const tierVal = orderTierSelect.value;
       const computed = computeProductPrice(selectedProviderProduct, tierVal);
       if (computed !== null && Number.isFinite(computed) && computed > 0) {
@@ -965,12 +1017,53 @@
       }
     }
 
+    function setOrderFieldsRequired(isWholesale) {
+      orderNumberEl.required = !isWholesale;
+      orderTierSelect.required = !isWholesale;
+      wholesaleCodeEl.required = isWholesale;
+      wholesaleCityEl.required = isWholesale;
+      wholesaleBalanceEl.required = isWholesale;
+    }
+
+    function updateWholesalePrice() {
+      const bal = parseDecimal(wholesaleBalanceEl.value);
+      const rate = getUnitRate(selectedProviderProduct) || SYRIATEL_WHOLESALE_MARKUP;
+      if (Number.isFinite(bal) && bal > 0) {
+        orderAmountEl.value = Number((bal * rate).toFixed(4));
+      } else {
+        orderAmountEl.value = '';
+      }
+      orderAmountEl.readOnly = true;
+    }
+
+    wholesaleBalanceEl.addEventListener('input', updateWholesalePrice);
+
     window.openOrderForProviderProduct = function(productId) {
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
       if (!prod) return;
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
+      isSyriatelWholesaleMode = isSyriatelWholesaleProduct(prod);
+
+      standardOrderFields.classList.toggle('hidden', isSyriatelWholesaleMode);
+      syriatelWholesaleFields.classList.toggle('hidden', !isSyriatelWholesaleMode);
+      setOrderFieldsRequired(isSyriatelWholesaleMode);
+
+      if (isSyriatelWholesaleMode) {
+        orderAmountLabelEl.textContent = 'السعر *';
+        wholesaleCodeEl.value = '';
+        wholesaleCityEl.value = '';
+        wholesaleBalanceEl.value = '';
+        orderAmountEl.value = '';
+        orderAmountEl.readOnly = true;
+        activeHasQuantity = true;
+        setMsg(orderMsg, '');
+        orderModal.classList.add('open');
+        return;
+      }
+
+      orderAmountLabelEl.textContent = 'سعر الفئة *';
       orderNumberEl.value = '';
 
       const infoList = parseInfoList(prod);
@@ -1151,16 +1244,36 @@
       const s = loadSession();
       if (!s || !s.customer) return;
       const service = document.getElementById('orderService').value.trim();
-      const numberVal = orderNumberEl.value.trim();
-      const tierVal = orderTierSelect.value;
-      const amount = Number(orderAmountEl.value);
-      if (!service || !numberVal || !Number.isFinite(amount) || amount <= 0) {
-        setMsg(orderMsg, 'أدخل الرقم واختر الفئة بشكل صحيح.', 'err');
-        return;
+
+      let numberVal = '';
+      let tierVal = '';
+      let amount = Number(orderAmountEl.value);
+      let providerInfo = {};
+
+      if (isSyriatelWholesaleMode) {
+        const codeVal = wholesaleCodeEl.value.trim();
+        const cityVal = wholesaleCityEl.value.trim();
+        const balanceVal = parseDecimal(wholesaleBalanceEl.value);
+        const rate = getUnitRate(selectedProviderProduct) || SYRIATEL_WHOLESALE_MARKUP;
+        if (!codeVal || !cityVal || !Number.isFinite(balanceVal) || balanceVal <= 0) {
+          setMsg(orderMsg, 'أدخل رقم الكود واختر المحافظة وأدخل الرصيد بشكل صحيح.', 'err');
+          return;
+        }
+        amount = Number((balanceVal * rate).toFixed(4));
+        numberVal = codeVal;
+        tierVal = String(balanceVal);
+        providerInfo = { code: codeVal, city: cityVal, quantity: balanceVal };
+      } else {
+        numberVal = orderNumberEl.value.trim();
+        tierVal = orderTierSelect.value;
+        if (!service || !numberVal || !Number.isFinite(amount) || amount <= 0) {
+          setMsg(orderMsg, 'أدخل الرقم واختر الفئة بشكل صحيح.', 'err');
+          return;
+        }
+        providerInfo = { [activeFieldId]: numberVal };
+        if (activeHasQuantity) providerInfo[activeTierFieldId] = tierVal;
       }
 
-      const providerInfo = { [activeFieldId]: numberVal };
-      if (activeHasQuantity) providerInfo[activeTierFieldId] = tierVal;
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
         const payload = {
@@ -1169,7 +1282,7 @@
           phone: s.customer.phone,
           name: s.customer.name,
           amount,
-          method: numberVal,
+          method: isSyriatelWholesaleMode ? `${numberVal} - ${providerInfo.city}` : numberVal,
           ref: activeHasQuantity ? `${service} (${tierVal})` : service
         };
         if (selectedProviderProduct) {
@@ -1182,8 +1295,8 @@
         store.orders.unshift({
           phone: s.customer.phone,
           amount: res.amount ?? amount,
-          method: numberVal,
-          ref: activeHasQuantity ? `${service} (${tierVal})` : service,
+          method: payload.method,
+          ref: payload.ref,
           status: res.status || 'pending',
           date: new Date().toLocaleString('en-GB')
         });
@@ -1195,6 +1308,7 @@
         }
         orderForm.reset();
         selectedProviderProduct = null;
+        isSyriatelWholesaleMode = false;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
       } catch (err) { setMsg(orderMsg, 'خطأ: ' + err.message, 'err'); }
     });
