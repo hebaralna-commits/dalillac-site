@@ -82,31 +82,9 @@
     .tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (min-width: 780px) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-    .tile-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px;
-      display: grid;
-      gap: 9px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-      position: relative;
-      overflow: hidden;
-    }
+    .tile-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 10px; display: grid; gap: 9px; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; position: relative; overflow: hidden; }
     .tile-card:hover { transform: translateY(-2px); border-color: var(--red); }
-    .tile-art {
-      aspect-ratio: 1 / 1;
-      border-radius: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 12px;
-      border: 1px solid rgba(255,255,255,0.14);
-      position: relative;
-    }
+    .tile-art { aspect-ratio: 1 / 1; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; border: 1px solid rgba(255,255,255,0.14); position: relative; }
     .tile-art.theme-red { background: linear-gradient(145deg, #090b10 0%, #7f1d1d 55%, #dc2626 100%); color: #fff; }
     .tile-art.theme-mtn { background: linear-gradient(145deg, #facc15 0%, #eab308 100%); color: #0f172a; }
     .tile-art.theme-syriatel { background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%); color: #991b1b; }
@@ -360,8 +338,6 @@
       <h2 id="orderTitle">طلب خدمة / شحن</h2>
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="hidden" />
-        <input id="orderAccount" type="hidden" />
-        <div id="providerDynamicFields" class="hidden"></div>
 
         <div class="field">
           <label for="orderNumber">الرقم *</label>
@@ -369,8 +345,8 @@
         </div>
 
         <div class="field">
-          <label for="providerVariantSelect">الرصيد *</label>
-          <select id="providerVariantSelect" required></select>
+          <label for="orderTierSelect">الرصيد *</label>
+          <select id="orderTierSelect" required></select>
         </div>
 
         <div class="field">
@@ -456,15 +432,21 @@
     const THEME_KEY = 'dalillac_theme';
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
+    // فئات التحويل الافتراضية (تُستخدم لمنتجات الوحدات/الرصيد إذا لم يرسل المزوّد قائمة خيارات)
+    const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
+    // تسعير يدوي اختياري لفئة محددة إذا كان يختلف عن (فئة × سعر المزوّد)
+    const TIER_PRICE_OVERRIDES = {
+      // مثال: '1.92': 2.00
+    };
+
     const catalogGrid = document.getElementById('catalogGrid');
     const catalogMsg = document.getElementById('catalogMsg');
     const crumbTrail = document.getElementById('crumbTrail');
     const backCatalogBtn = document.getElementById('backCatalogBtn');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
-    const providerVariantSelect = document.getElementById('providerVariantSelect');
-    const providerDynamicFields = document.getElementById('providerDynamicFields');
     const orderNumberEl = document.getElementById('orderNumber');
-    const orderAccountEl = document.getElementById('orderAccount');
+    const orderTierSelect = document.getElementById('orderTierSelect');
+    const orderAmountEl = document.getElementById('orderAmount');
     const searchCat = document.getElementById('searchCat');
     const topSearchWrap = document.getElementById('topSearchWrap');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
@@ -558,20 +540,15 @@
       return String(s || '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
     }
 
-    function getCategoryKey(p) {
-      const segs = splitPath(p);
-      const base = segs.length > 1 ? segs.slice(0, -1).join(' / ') : (p.name || '');
-      const t = normalizeArabic(`${base} ${p?.name || ''}`);
-      if (t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('syriatel')) return 'syriatel';
-      if (t.includes('mtn')) return 'mtn';
-      if (t.includes('اصدقاء')) return 'friends';
-      return normalizeArabic(base || p.id);
+    function isUnitTierProduct(p) {
+      const t = normalizeArabic(`${p?.name || ''} ${p?.fullPath || ''}`);
+      return t.includes('وحدات') || t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('mtn');
     }
 
-    function getProductPrice(p) {
-      const price = p?.final_price ?? p?.provider_price ?? p?.price ?? '';
-      const num = Number(String(price).replace(',', '.'));
-      return Number.isFinite(num) ? num : null;
+    function getUnitRate(p) {
+      const raw = p?.final_price ?? p?.provider_price ?? p?.price ?? '';
+      const num = Number(String(raw).replace(',', '.'));
+      return Number.isFinite(num) && num > 0 ? num : null;
     }
 
     function formatPrice(val) {
@@ -923,64 +900,78 @@
       }
     };
 
-    function applyProductDetailsToModal(prod) {
+    function computeTierPrice(prod, tierVal) {
+      const key = String(tierVal);
+      if (Object.prototype.hasOwnProperty.call(TIER_PRICE_OVERRIDES, key)) {
+        return Number(TIER_PRICE_OVERRIDES[key]);
+      }
+      const rate = getUnitRate(prod);
+      const tierNum = Number(String(tierVal).replace(',', '.'));
+      if (rate !== null && Number.isFinite(tierNum) && tierNum > 0) {
+        return Number((rate * tierNum).toFixed(4));
+      }
+      return rate;
+    }
+
+    function updateOrderPriceFromTier() {
+      if (!selectedProviderProduct) return;
+      const tierVal = orderTierSelect.value;
+      const computed = computeTierPrice(selectedProviderProduct, tierVal);
+      if (computed !== null && Number.isFinite(computed) && computed > 0) {
+        orderAmountEl.value = computed;
+        orderAmountEl.readOnly = true;
+      } else {
+        orderAmountEl.value = '';
+        orderAmountEl.readOnly = false;
+      }
+    }
+
+    window.openOrderForProviderProduct = function(productId) {
+      if (!loadSession()) return;
+      const prod = providerProductsCache.find(p => String(p.id) === String(productId));
+      if (!prod) return;
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
+      orderNumberEl.value = '';
 
       let infoList = [];
       try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
       const firstField = Array.isArray(infoList) && infoList.length ? infoList[0] : null;
       activeFieldId = String(firstField?.fieldId || firstField?.name || firstField?.key || 'الرقم');
       orderNumberEl.placeholder = String(firstField?.name || 'الرقم');
-      const minLen = Number(firstField?.min);
-      const maxLen = Number(firstField?.max);
-      if (Number.isFinite(minLen) && minLen > 0) orderNumberEl.minLength = minLen; else orderNumberEl.removeAttribute('minLength');
-      if (Number.isFinite(maxLen) && maxLen > 0) orderNumberEl.maxLength = maxLen; else orderNumberEl.removeAttribute('maxLength');
 
-      const price = getProductPrice(prod);
-      const amtEl = document.getElementById('orderAmount');
-      if (price !== null && price > 0) {
-        amtEl.value = price;
-        amtEl.readOnly = true;
+      orderTierSelect.innerHTML = '';
+      if (Array.isArray(firstField?.options) && firstField.options.length) {
+        firstField.options.forEach(opt => {
+          const val = String(opt.value ?? opt);
+          const lbl = String(opt.label ?? opt);
+          const o = document.createElement('option');
+          o.value = val;
+          o.textContent = lbl;
+          orderTierSelect.appendChild(o);
+        });
+      } else if (isUnitTierProduct(prod)) {
+        DEFAULT_TIERS.forEach(t => {
+          const price = computeTierPrice(prod, t);
+          const o = document.createElement('option');
+          o.value = String(t);
+          o.textContent = price ? `${t} — ${formatPrice(price)}` : String(t);
+          orderTierSelect.appendChild(o);
+        });
       } else {
-        amtEl.value = '';
-        amtEl.readOnly = false;
+        const rate = getUnitRate(prod);
+        const o = document.createElement('option');
+        o.value = '1';
+        o.textContent = rate ? `فئة ثابتة — ${formatPrice(rate)}` : 'مخصص';
+        orderTierSelect.appendChild(o);
       }
-    }
 
-    function populateBalanceSelect(activeProd) {
-      const catKey = getCategoryKey(activeProd);
-      const siblings = providerProductsCache.filter(p => getCategoryKey(p) === catKey);
-      const list = siblings.length ? siblings : [activeProd];
-
-      providerVariantSelect.innerHTML = '';
-      list.forEach(p => {
-        const price = formatPrice(p.final_price ?? p.provider_price ?? p.price ?? '');
-        const opt = document.createElement('option');
-        opt.value = String(p.id);
-        opt.textContent = `${p.name || `منتج #${p.id}`} (${price})`;
-        providerVariantSelect.appendChild(opt);
-      });
-      providerVariantSelect.value = String(activeProd.id);
-    }
-
-    providerVariantSelect.addEventListener('change', () => {
-      const id = providerVariantSelect.value;
-      const prod = providerProductsCache.find(p => String(p.id) === String(id));
-      if (prod) applyProductDetailsToModal(prod);
-    });
-
-    window.openOrderForProviderProduct = function(productId) {
-      if (!loadSession()) return;
-      const prod = providerProductsCache.find(p => String(p.id) === String(productId));
-      if (!prod) return;
-      orderNumberEl.value = '';
-      orderAccountEl.value = '';
-      applyProductDetailsToModal(prod);
-      populateBalanceSelect(prod);
+      updateOrderPriceFromTier();
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
+
+    orderTierSelect.addEventListener('change', updateOrderPriceFromTier);
 
     function updateTopupCalc() {
       const method = topupMethodEl.value;
@@ -1112,13 +1103,14 @@
       if (!s || !s.customer) return;
       const service = document.getElementById('orderService').value.trim();
       const numberVal = orderNumberEl.value.trim();
-      const amount = Number(document.getElementById('orderAmount').value);
+      const tierVal = orderTierSelect.value;
+      const amount = Number(orderAmountEl.value);
       if (!service || !numberVal || !Number.isFinite(amount) || amount <= 0) {
         setMsg(orderMsg, 'أدخل الرقم واختر الفئة بشكل صحيح.', 'err');
         return;
       }
 
-      const providerInfo = { [activeFieldId]: numberVal };
+      const providerInfo = { [activeFieldId]: numberVal, tier: tierVal };
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
         const payload = {
@@ -1128,7 +1120,7 @@
           name: s.customer.name,
           amount,
           method: numberVal,
-          ref: service
+          ref: `${service} (${tierVal})`
         };
         if (selectedProviderProduct) {
           payload.provider_product_id = String(selectedProviderProduct.id);
@@ -1141,7 +1133,7 @@
           phone: s.customer.phone,
           amount: res.amount ?? amount,
           method: numberVal,
-          ref: service,
+          ref: `${service} (${tierVal})`,
           status: res.status || 'pending',
           date: new Date().toLocaleString('en-GB')
         });
