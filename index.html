@@ -481,6 +481,7 @@
     let selectedProviderProduct = null;
     let activeFieldId = 'number';
     let activeTierFieldId = 'quantity';
+    let activeHasQuantity = false;
     let navPath = [];
     let folderNavIndex = [];
 
@@ -544,6 +545,22 @@
         .replace(/[\u066c,]/g, '')
         .replace(/\u066b/g, '.');
       return Number(cleaned);
+    }
+
+    function parseInfoList(prod) {
+      if (Array.isArray(prod?.info)) return prod.info;
+      if (typeof prod?.info_json === 'string' && prod.info_json.trim()) {
+        try {
+          const parsed = JSON.parse(prod.info_json);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+      }
+      return [];
+    }
+
+    function hasQuantityField(prod) {
+      const list = parseInfoList(prod);
+      return list.some(f => String(f?.fieldId || '').toLowerCase() === 'quantity');
     }
 
     function isUnitTierProduct(p) {
@@ -918,23 +935,27 @@
       }
     };
 
-    function computeTierPrice(prod, tierVal) {
-      const key = String(tierVal).trim();
+    function computeProductPrice(prod, tierVal) {
+      const key = String(tierVal ?? '').trim();
+      const prodOverrideKey = `${prod?.id}:${key}`;
+      if (Object.prototype.hasOwnProperty.call(TIER_PRICE_OVERRIDES, prodOverrideKey)) {
+        return Number(TIER_PRICE_OVERRIDES[prodOverrideKey]);
+      }
       if (Object.prototype.hasOwnProperty.call(TIER_PRICE_OVERRIDES, key)) {
         return Number(TIER_PRICE_OVERRIDES[key]);
       }
       const rate = getUnitRate(prod);
-      const tierNum = parseDecimal(key);
-      if (rate !== null && Number.isFinite(tierNum) && tierNum > 0) {
-        return Number((rate * tierNum).toFixed(4));
-      }
-      return rate;
+      if (rate === null) return null;
+      if (!activeHasQuantity) return rate;
+      const qty = parseDecimal(key);
+      if (!Number.isFinite(qty) || qty <= 0) return rate;
+      return Number((qty * rate).toFixed(4));
     }
 
     function updateOrderPriceFromTier() {
       if (!selectedProviderProduct) return;
       const tierVal = orderTierSelect.value;
-      const computed = computeTierPrice(selectedProviderProduct, tierVal);
+      const computed = computeProductPrice(selectedProviderProduct, tierVal);
       if (computed !== null && Number.isFinite(computed) && computed > 0) {
         orderAmountEl.value = computed;
         orderAmountEl.readOnly = true;
@@ -952,16 +973,20 @@
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
       orderNumberEl.value = '';
 
-      let infoList = [];
-      try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
-      const textField = Array.isArray(infoList) ? (infoList.find(f => String(f?.type || '').toLowerCase() === 'text') || infoList[0]) : null;
-      const selectField = Array.isArray(infoList) ? infoList.find(f => String(f?.type || '').toLowerCase() === 'select' || f?.options) : null;
+      const infoList = parseInfoList(prod);
+      const textField = infoList.find(f => String(f?.type || '').toLowerCase() === 'text') || infoList[0] || null;
+      const selectField = infoList.find(f => String(f?.type || '').toLowerCase() === 'select' || f?.options) || null;
+      const qtyField = infoList.find(f => String(f?.fieldId || '').toLowerCase() === 'quantity') || null;
 
       activeFieldId = String(textField?.fieldId || textField?.name || textField?.key || 'number');
-      activeTierFieldId = String(selectField?.fieldId || selectField?.name || selectField?.key || 'quantity');
+      activeTierFieldId = String((selectField || qtyField)?.fieldId || (selectField || qtyField)?.name || 'quantity');
+      activeHasQuantity = hasQuantityField(prod);
+
       orderNumberEl.placeholder = String(textField?.name || 'الرقم');
       if (textField?.min) orderNumberEl.minLength = Number(textField.min);
+      else orderNumberEl.removeAttribute('minlength');
       if (textField?.max) orderNumberEl.maxLength = Number(textField.max);
+      else orderNumberEl.removeAttribute('maxlength');
 
       const parsedOpts = parseOptionsField(selectField?.options);
       const uniqueTiers = new Map();
@@ -970,13 +995,16 @@
         parsedOpts.forEach(o => {
           if (!uniqueTiers.has(o.value)) uniqueTiers.set(o.value, o.label);
         });
-      } else if (isUnitTierProduct(prod)) {
+      } else if (activeHasQuantity && isUnitTierProduct(prod)) {
         DEFAULT_TIERS.forEach(t => {
           const k = String(t);
           if (!uniqueTiers.has(k)) uniqueTiers.set(k, k);
         });
+      } else if (activeHasQuantity) {
+        const minQ = String(qtyField?.min || '1');
+        uniqueTiers.set(minQ, minQ);
       } else {
-        uniqueTiers.set('1', 'فئة 1');
+        uniqueTiers.set('1', prod.name || 'الباقة');
       }
 
       orderTierSelect.innerHTML = '';
@@ -1131,7 +1159,8 @@
         return;
       }
 
-      const providerInfo = { [activeFieldId]: numberVal, [activeTierFieldId]: tierVal };
+      const providerInfo = { [activeFieldId]: numberVal };
+      if (activeHasQuantity) providerInfo[activeTierFieldId] = tierVal;
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
         const payload = {
@@ -1141,7 +1170,7 @@
           name: s.customer.name,
           amount,
           method: numberVal,
-          ref: `${service} (${tierVal})`
+          ref: activeHasQuantity ? `${service} (${tierVal})` : service
         };
         if (selectedProviderProduct) {
           payload.provider_product_id = String(selectedProviderProduct.id);
@@ -1154,7 +1183,7 @@
           phone: s.customer.phone,
           amount: res.amount ?? amount,
           method: numberVal,
-          ref: `${service} (${tierVal})`,
+          ref: activeHasQuantity ? `${service} (${tierVal})` : service,
           status: res.status || 'pending',
           date: new Date().toLocaleString('en-GB')
         });
