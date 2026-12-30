@@ -495,6 +495,7 @@
     let currentRecordKind = 'orders';
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
+    let groupedCatalogItems = [];
     let selectedProviderProduct = null;
     let selectedVariant = null;
     let navPath = [];
@@ -508,10 +509,7 @@
       localStorage.setItem(THEME_KEY, mode);
     }
 
-    function setMsg(el, text, type = '') {
-      el.textContent = text;
-      el.className = 'msg ' + type;
-    }
+    function setMsg(el, text, type = '') { el.textContent = text; el.className = 'msg ' + type; }
     function saveSession(session) {
       const serialized = JSON.stringify(session);
       try { localStorage.setItem(SESSION_KEY, serialized); } catch {}
@@ -539,9 +537,7 @@
       try {
         const raw = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '{}');
         return { orders: Array.isArray(raw.orders) ? raw.orders : [], payments: Array.isArray(raw.payments) ? raw.payments : [] };
-      } catch {
-        return { orders: [], payments: [] };
-      }
+      } catch { return { orders: [], payments: [] }; }
     }
     function saveActivity(data) { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(data)); }
 
@@ -551,14 +547,11 @@
       if (['rejected', 'declined', 'failed', 'cancelled', 'مرفوض', 'ملغي'].includes(s)) return 'rejected';
       return 'pending';
     }
-    function statusLabel(code) {
-      if (code === 'completed') return 'مكتمل';
-      if (code === 'rejected') return 'مرفوض';
-      return 'انتظار';
-    }
+    function statusLabel(code) { return code === 'completed' ? 'مكتمل' : code === 'rejected' ? 'مرفوض' : 'انتظار'; }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
-    function escapeHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function normalizeArabic(s) {
+      return String(s || '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
     }
 
     function formatPrice(val) {
@@ -570,14 +563,14 @@
     }
 
     function detectArtStyle(label) {
-      const s = String(label || '').toLowerCase();
+      const s = normalizeArabic(label);
       if (s.includes('mtn')) return { cls: 'theme-mtn', mark: 'MTN', sub: 'اتصالات' };
-      if (s.includes('سيريتل') || s.includes('syriatel')) return { cls: 'theme-syriatel', mark: 'SYRIATEL', sub: 'اتصالات' };
-      if (s.includes('أصدقاء')) return { cls: 'theme-friends', mark: 'أصدقاء', sub: 'رصيد' };
+      if (s.includes('سيريتل') || s.includes('سيرياتيل') || s.includes('syriatel')) return { cls: 'theme-syriatel', mark: 'SYRIATEL', sub: 'اتصالات' };
+      if (s.includes('اصدقاء')) return { cls: 'theme-friends', mark: 'أصدقاء', sub: 'رصيد' };
       if (s.includes('كاش') || s.includes('cash')) return { cls: 'theme-cash', mark: 'CASH', sub: 'دفع إلكتروني' };
       if (s.includes('ببجي') || s.includes('pubg')) return { cls: 'theme-games', mark: 'PUBG', sub: 'UC' };
       if (s.includes('فري فاير')) return { cls: 'theme-games', mark: 'FF', sub: 'DIAMONDS' };
-      if (s.includes('ألعاب') || s.includes('بطاقات')) return { cls: 'theme-games', mark: 'GAMES', sub: 'شحن وبطاقات' };
+      if (s.includes('العاب') || s.includes('بطاقات')) return { cls: 'theme-games', mark: 'GAMES', sub: 'شحن وبطاقات' };
       return { cls: 'theme-red', mark: 'DALILLAC', sub: 'خدمات' };
     }
 
@@ -617,6 +610,76 @@
         .filter(Boolean);
     }
 
+    function getSyriatelGroupKey(p, segs) {
+      const text = normalizeArabic(`${p.name || ''} ${p.fullPath || ''}`);
+      if (!text.includes('سيريتل') && !text.includes('سيرياتيل') && !text.includes('syriatel')) return null;
+      const folderPrefix = segs.slice(0, -1).map(normalizeArabic).join('/');
+      return `syriatel_group::${folderPrefix}`;
+    }
+
+    function buildGroupedItems(products) {
+      const groups = new Map();
+      const result = [];
+
+      products.forEach((p) => {
+        const segs = splitPath(p);
+        const gKey = getSyriatelGroupKey(p, segs);
+        if (!gKey) {
+          result.push({
+            key: `single_${p.id}`,
+            id: String(p.id),
+            name: p.name || 'منتج',
+            fullPath: p.fullPath || p.name || '',
+            segs,
+            is_available: p.is_available !== false,
+            price: p.final_price ?? p.provider_price ?? p.price ?? '',
+            primaryProduct: p,
+            variants: []
+          });
+          return;
+        }
+
+        if (!groups.has(gKey)) {
+          const folderLabel = segs.length > 1 ? `${segs[segs.length - 2]} — سيريتل` : 'سيريتل';
+          const entry = {
+            key: gKey,
+            id: String(p.id),
+            name: folderLabel,
+            fullPath: p.fullPath || folderLabel,
+            segs,
+            is_available: p.is_available !== false,
+            price: p.final_price ?? p.provider_price ?? p.price ?? '',
+            primaryProduct: p,
+            variants: []
+          };
+          groups.set(gKey, entry);
+          result.push(entry);
+        }
+
+        const entry = groups.get(gKey);
+        entry.variants.push({
+          id: String(p.id),
+          label: String(p.name || `فئة ${p.id}`),
+          price: p.final_price ?? p.provider_price ?? p.price ?? '',
+          product: p
+        });
+        if (p.is_available !== false) entry.is_available = true;
+      });
+
+      result.forEach(item => {
+        if (item.variants.length === 1) {
+          item.name = item.variants[0].label;
+          item.price = item.variants[0].price;
+          item.variants = [];
+        } else if (item.variants.length > 1) {
+          const prices = item.variants.map(v => Number(String(v.price).replace(',', '.'))).filter(Number.isFinite);
+          if (prices.length) item.price = Math.min(...prices);
+        }
+      });
+
+      return result;
+    }
+
     function renderBreadcrumb() {
       const parts = ['<span class="crumb-pill" data-crumb="root">المنتجات</span>'];
       navPath.forEach((seg, idx) => {
@@ -646,14 +709,15 @@
 
     function renderCatalog() {
       renderBreadcrumb();
-      const q = (searchCat.value || '').trim().toLowerCase();
+      const q = normalizeArabic(searchCat.value || '');
       folderNavIndex = [];
 
       if (q) {
-        const matches = providerProductsCache.filter(p =>
-          String(p.name || '').toLowerCase().includes(q) ||
-          String(p.fullPath || '').toLowerCase().includes(q) ||
-          String(p.id || '').toLowerCase().includes(q)
+        const matches = groupedCatalogItems.filter(item =>
+          normalizeArabic(item.name).includes(q) ||
+          normalizeArabic(item.fullPath).includes(q) ||
+          String(item.id || '').toLowerCase().includes(q) ||
+          item.variants.some(v => normalizeArabic(v.label).includes(q))
         );
         if (!matches.length) {
           catalogGrid.innerHTML = `<div class="msg">لا توجد نتائج مطابقة للبحث.</div>`;
@@ -665,35 +729,39 @@
 
       const depth = navPath.length;
       const folderCounts = new Map();
-      const directProducts = [];
+      const directItems = [];
+      const normNav = navPath.map(normalizeArabic);
 
-      providerProductsCache.forEach(p => {
-        const segs = splitPath(p);
-        const matchesPrefix = navPath.every((val, i) => segs[i] === val);
+      groupedCatalogItems.forEach(item => {
+        const segs = item.segs;
+        const normSegs = segs.map(normalizeArabic);
+        const matchesPrefix = normNav.every((val, i) => normSegs[i] === val);
         if (!matchesPrefix) return;
 
         if (segs.length > depth + 1) {
           const folderName = segs[depth];
-          folderCounts.set(folderName, (folderCounts.get(folderName) || 0) + 1);
+          const fKey = normalizeArabic(folderName);
+          folderCounts.set(fKey, { label: folderCounts.get(fKey)?.label || folderName, count: (folderCounts.get(fKey)?.count || 0) + 1 });
         } else if (segs.length === depth + 1) {
           const folderName = segs[depth];
-          const hasChildren = providerProductsCache.some(other => {
-            const oSegs = splitPath(other);
-            return oSegs.length > depth + 1 && [...navPath, folderName].every((v, i) => oSegs[i] === v);
+          const hasChildren = groupedCatalogItems.some(other => {
+            const oNorm = other.segs.map(normalizeArabic);
+            return other.segs.length > depth + 1 && [...normNav, normalizeArabic(folderName)].every((v, i) => oNorm[i] === v);
           });
           if (hasChildren) {
-            folderCounts.set(folderName, (folderCounts.get(folderName) || 0) + 1);
+            const fKey = normalizeArabic(folderName);
+            folderCounts.set(fKey, { label: folderCounts.get(fKey)?.label || folderName, count: (folderCounts.get(fKey)?.count || 0) + 1 });
           } else {
-            directProducts.push(p);
+            directItems.push(item);
           }
         } else {
-          directProducts.push(p);
+          directItems.push(item);
         }
       });
 
-      const folderCards = Array.from(folderCounts.entries()).map(([name, count]) => {
-        const idx = folderNavIndex.push(name) - 1;
-        const art = detectArtStyle(name);
+      const folderCards = Array.from(folderCounts.values()).map(({ label, count }) => {
+        const idx = folderNavIndex.push(label) - 1;
+        const art = detectArtStyle(label);
         return `
           <div class="tile-card" data-folder-idx="${idx}">
             <div class="tile-art ${art.cls}">
@@ -701,12 +769,12 @@
               <div class="tile-mark">${escapeHtml(art.mark)}</div>
               <div class="tile-sub">${escapeHtml(art.sub)}</div>
             </div>
-            <div class="tile-title">${escapeHtml(name)}</div>
+            <div class="tile-title">${escapeHtml(label)}</div>
           </div>
         `;
       });
 
-      const productCards = directProducts.map(renderProductTile);
+      const productCards = directItems.map(renderProductTile);
       const allCards = [...folderCards, ...productCards];
 
       if (!allCards.length) {
@@ -716,21 +784,20 @@
       catalogGrid.innerHTML = allCards.join('');
     }
 
-    function renderProductTile(p) {
-      const available = p.is_available !== false;
-      const price = p.final_price ?? p.provider_price ?? p.price ?? '';
-      const art = detectArtStyle(`${p.fullPath || ''} ${p.name || ''}`);
+    function renderProductTile(item) {
+      const art = detectArtStyle(`${item.fullPath || ''} ${item.name || ''}`);
+      const badgeText = item.variants.length > 1 ? `${item.variants.length} فئات` : `#${item.id}`;
       return `
-        <div class="tile-card" data-prod-id="${escapeHtml(String(p.id))}">
+        <div class="tile-card" data-item-key="${escapeHtml(item.key)}">
           <div class="tile-art ${art.cls}">
-            <span class="tile-badge">#${escapeHtml(String(p.id))}</span>
-            <div class="tile-mark">${escapeHtml(formatPrice(price))}</div>
+            <span class="tile-badge">${escapeHtml(badgeText)}</span>
+            <div class="tile-mark">${escapeHtml(formatPrice(item.price))}</div>
             <div class="tile-sub">${escapeHtml(art.sub)}</div>
           </div>
-          <div class="tile-title">${escapeHtml(p.name || 'منتج')}</div>
+          <div class="tile-title">${escapeHtml(item.name || 'منتج')}</div>
           <div class="tile-footer">
-            <span class="${available ? 'pill-ok' : 'pill-off'}">${available ? 'متاح' : 'غير متاح'}</span>
-            <span class="tile-price">${escapeHtml(formatPrice(price))}</span>
+            <span class="${item.is_available ? 'pill-ok' : 'pill-off'}">${item.is_available ? 'متاح' : 'غير متاح'}</span>
+            <span class="tile-price">${escapeHtml(formatPrice(item.price))}</span>
           </div>
         </div>
       `;
@@ -739,8 +806,8 @@
     catalogGrid.addEventListener('click', (e) => {
       const folderEl = e.target.closest('[data-folder-idx]');
       if (folderEl) { openFolderByIndex(Number(folderEl.dataset.folderIdx)); return; }
-      const prodEl = e.target.closest('[data-prod-id]');
-      if (prodEl) { openOrderForProviderProduct(prodEl.dataset.prodId); }
+      const itemEl = e.target.closest('[data-item-key]');
+      if (itemEl) { openOrderForGroupedItem(itemEl.dataset.itemKey); }
     });
 
     async function loadProviderProducts(silent = false) {
@@ -748,16 +815,13 @@
       if (!s || !s.customer) return;
       if (!silent) setMsg(catalogMsg, 'جاري تحميل الأقسام والمنتجات...');
       try {
-        const res = await postApi({
-          action: 'provider_products',
-          phone: s.customer.phone,
-          password: s.password
-        });
+        const res = await postApi({ action: 'provider_products', phone: s.customer.phone, password: s.password });
         const items = res && (res.products || res.data);
         if (res && res.ok && Array.isArray(items)) {
           providerProductsCache = items.filter(p => p.enabled !== false);
+          groupedCatalogItems = buildGroupedItems(providerProductsCache);
           renderCatalog();
-          setMsg(catalogMsg, providerProductsCache.length ? '' : 'لا توجد منتجات مفعّلة حالياً من المزوّد.');
+          setMsg(catalogMsg, groupedCatalogItems.length ? '' : 'لا توجد منتجات مفعّلة حالياً من المزوّد.');
         } else if (!silent) {
           setMsg(catalogMsg, (res && res.error) || 'تعذر جلب منتجات المزوّد.');
         }
@@ -910,57 +974,6 @@
       }
     };
 
-    function extractProductVariants(prod) {
-      if (!prod || typeof prod !== 'object') return [];
-      const candidates = [prod.variants, prod.packages, prod.denominations, prod.options, prod.prices];
-      for (const c of candidates) {
-        if (Array.isArray(c) && c.length) {
-          return c.map((item, i) => {
-            if (typeof item === 'object' && item !== null) {
-              return {
-                id: String(item.id ?? item.value ?? i),
-                label: String(item.label ?? item.name ?? item.title ?? `فئة ${i + 1}`),
-                price: item.final_price ?? item.price ?? item.amount ?? ''
-              };
-            }
-            return { id: String(i), label: String(item), price: '' };
-          });
-        }
-      }
-      return [];
-    }
-
-    function renderProductVariants(variants, fallbackPrice) {
-      selectedVariant = null;
-      providerVariantsGrid.innerHTML = '';
-      if (!variants.length) {
-        providerVariantsWrap.classList.add('hidden');
-        return;
-      }
-      providerVariantsWrap.classList.remove('hidden');
-      const amtEl = document.getElementById('orderAmount');
-
-      variants.forEach((v, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'variant-btn';
-        const priceDisplay = v.price !== '' ? formatPrice(v.price) : formatPrice(fallbackPrice);
-        btn.innerHTML = `<strong>${escapeHtml(v.label)}</strong><span>${escapeHtml(priceDisplay)}</span>`;
-        btn.addEventListener('click', () => {
-          selectedVariant = v;
-          providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          const pVal = v.price !== '' ? v.price : fallbackPrice;
-          if (pVal !== '' && Number.isFinite(Number(String(pVal).replace(',', '.')))) {
-            amtEl.value = Number(String(pVal).replace(',', '.'));
-            amtEl.readOnly = true;
-          }
-        });
-        providerVariantsGrid.appendChild(btn);
-        if (idx === 0) btn.click();
-      });
-    }
-
     function buildProviderDynamicFields(infoList) {
       providerDynamicFields.innerHTML = '';
       if (!Array.isArray(infoList) || !infoList.length) return false;
@@ -1006,25 +1019,55 @@
       return true;
     }
 
-    window.openOrderForProviderProduct = function(productId) {
-      if (!loadSession()) return;
-      const prod = providerProductsCache.find(p => String(p.id) === String(productId));
-      if (!prod) return;
+    function applyProductDetailsToModal(prod) {
       selectedProviderProduct = prod;
-      document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
       let infoList = [];
       try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
       const hasDynamic = buildProviderDynamicFields(infoList);
-      const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
-      renderProductVariants(extractProductVariants(prod), price);
-
       orderAccountEl.required = !hasDynamic;
       orderAccountEl.placeholder = hasDynamic ? 'مرجع إضافي أو ملاحظة (اختياري)' : 'ID / رقم الحساب / البريد المطلوب شحنه';
+      const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
       const amtEl = document.getElementById('orderAmount');
-      if (!selectedVariant) {
-        amtEl.value = price !== '' ? Number(String(price).replace(',', '.')) : '';
-        amtEl.readOnly = price !== '' && Number(String(price).replace(',', '.')) > 0;
+      if (price !== '' && Number.isFinite(Number(String(price).replace(',', '.')))) {
+        amtEl.value = Number(String(price).replace(',', '.'));
+        amtEl.readOnly = Number(String(price).replace(',', '.')) > 0;
+      } else {
+        amtEl.value = '';
+        amtEl.readOnly = false;
       }
+    }
+
+    window.openOrderForGroupedItem = function(itemKey) {
+      if (!loadSession()) return;
+      const item = groupedCatalogItems.find(x => x.key === itemKey);
+      if (!item) return;
+
+      document.getElementById('orderService').value = item.name || `منتج #${item.id}`;
+      selectedVariant = null;
+      providerVariantsGrid.innerHTML = '';
+
+      if (item.variants.length > 1) {
+        providerVariantsWrap.classList.remove('hidden');
+        item.variants.forEach((v, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'variant-btn';
+          btn.innerHTML = `<strong>${escapeHtml(v.label)}</strong><span>${escapeHtml(formatPrice(v.price))}</span>`;
+          btn.addEventListener('click', () => {
+            selectedVariant = v;
+            providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('orderService').value = v.label;
+            applyProductDetailsToModal(v.product);
+          });
+          providerVariantsGrid.appendChild(btn);
+          if (idx === 0) btn.click();
+        });
+      } else {
+        providerVariantsWrap.classList.add('hidden');
+        applyProductDetailsToModal(item.primaryProduct);
+      }
+
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1080,9 +1123,7 @@
         }
         copyShamcashBtn.textContent = 'تم النسخ ✓';
         setMsg(topupMsg, 'تم نسخ كود شام كاش.', 'ok');
-      } catch {
-        setMsg(topupMsg, 'تعذر النسخ تلقائياً، انسخ الكود يدوياً.', 'err');
-      }
+      } catch { setMsg(topupMsg, 'تعذر النسخ تلقائياً، انسخ الكود يدوياً.', 'err'); }
     });
 
     document.querySelectorAll('#statusFilters .chip-btn').forEach(btn => {
@@ -1159,8 +1200,7 @@
       e.preventDefault();
       const s = loadSession();
       if (!s || !s.customer) return;
-      const baseService = document.getElementById('orderService').value.trim();
-      const service = selectedVariant ? `${baseService} - ${selectedVariant.label}` : baseService;
+      const service = document.getElementById('orderService').value.trim();
       const rawAccount = orderAccountEl.value.trim();
       const amount = Number(document.getElementById('orderAmount').value);
       if (!service || !Number.isFinite(amount) || amount <= 0) { setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err'); return; }
@@ -1169,7 +1209,6 @@
       providerDynamicFields.querySelectorAll('[data-field-id]').forEach(el => {
         providerInfo[el.dataset.fieldId] = String(el.value || '').trim();
       });
-      if (selectedVariant) providerInfo.variant_id = selectedVariant.id;
 
       const firstDynamicVal = Object.values(providerInfo).find(v => v !== '') || '';
       const effectiveAccount = rawAccount || firstDynamicVal;
@@ -1189,7 +1228,6 @@
         if (selectedProviderProduct) {
           payload.provider_product_id = String(selectedProviderProduct.id);
           payload.provider_info = providerInfo;
-          if (selectedVariant) payload.variant = selectedVariant;
         }
         const res = await postApi(payload);
         if (!res || !res.ok) { setMsg(orderMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err'); return; }
@@ -1210,7 +1248,8 @@
         }
         orderForm.reset();
         buildProviderDynamicFields([]);
-        renderProductVariants([], '');
+        providerVariantsWrap.classList.add('hidden');
+        providerVariantsGrid.innerHTML = '';
         orderAccountEl.required = true;
         selectedProviderProduct = null;
         selectedVariant = null;
@@ -1256,21 +1295,4 @@
         topupMethodEl.value = '';
         syncTopupMethodUI();
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
-      } catch (err) { setMsg(topupMsg, 'خطأ: ' + err.message, 'err'); }
-    });
-
-    searchCat.addEventListener('input', renderCatalog);
-    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
-
-    (async () => {
-      const s = loadSession();
-      if (s && s.phone && s.password) {
-        renderAccount(s.customer);
-        try { await verifyAndRefresh(s.phone, s.password, true); } catch {}
-      } else {
-        renderAccount(null);
-      }
-    })();
-  </script>
-</body>
-</html>
+  
