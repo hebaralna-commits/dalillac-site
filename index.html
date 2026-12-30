@@ -144,13 +144,6 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
-    .variant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; }
-    .variant-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 10px; text-align: right; cursor: pointer; display: grid; gap: 4px; }
-    .variant-btn.active { border-color: var(--red); background: rgba(220, 38, 38, 0.16); }
-    .variant-btn strong { font-size: 12px; line-height: 1.3; }
-    .variant-btn small { font-size: 10px; color: var(--muted); }
-    .variant-btn span { font-size: 12px; color: var(--green); font-weight: 800; direction: ltr; unicode-bidi: isolate; }
-
     .contact-links { display: grid; gap: 10px; }
     .contact-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 14px; }
     .contact-card:hover { border-color: var(--green); }
@@ -367,16 +360,16 @@
       <h2 id="orderTitle">طلب خدمة / شحن</h2>
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
-        <div id="providerVariantsWrap" class="field hidden">
-          <label>خيارات سيريتل المتاحة</label>
-          <div id="providerVariantsGrid" class="variant-grid"></div>
+        <div id="providerSelectWrap" class="field hidden">
+          <label for="providerVariantSelect">الفئة / الرصيد *</label>
+          <select id="providerVariantSelect"></select>
         </div>
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
         <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
         <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="قيمة الطلب" required />
         <div id="orderMsg" class="msg"></div>
         <div class="modal-actions">
-          <button class="btn" type="submit">إرسال الطلب</button>
+          <button class="btn" type="submit">شراء / إرسال الطلب</button>
           <button id="cancelOrderBtn" class="btn ghost" type="button">إلغاء</button>
         </div>
       </form>
@@ -457,8 +450,8 @@
     const crumbTrail = document.getElementById('crumbTrail');
     const backCatalogBtn = document.getElementById('backCatalogBtn');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
-    const providerVariantsWrap = document.getElementById('providerVariantsWrap');
-    const providerVariantsGrid = document.getElementById('providerVariantsGrid');
+    const providerSelectWrap = document.getElementById('providerSelectWrap');
+    const providerVariantSelect = document.getElementById('providerVariantSelect');
     const providerDynamicFields = document.getElementById('providerDynamicFields');
     const orderAccountEl = document.getElementById('orderAccount');
     const searchCat = document.getElementById('searchCat');
@@ -928,7 +921,7 @@
           sel.required = isRequired;
           const ph = document.createElement('option');
           ph.value = '';
-          ph.textContent = 'اختر ' + label;
+          ph.textContent = 'قم بالتحديد';
           sel.appendChild(ph);
           f.options.forEach(opt => {
             const o = document.createElement('option');
@@ -972,39 +965,51 @@
       }
     }
 
-    function renderSyriatelVariantsInModal(activeProd) {
-      providerVariantsGrid.innerHTML = '';
+    function populateSyriatelSelect(activeProd) {
+      providerVariantSelect.innerHTML = '';
       if (!isSyriatelProduct(activeProd)) {
-        providerVariantsWrap.classList.add('hidden');
+        providerSelectWrap.classList.add('hidden');
+        providerVariantSelect.required = false;
         return;
       }
       const siblings = providerProductsCache.filter(isSyriatelProduct);
       if (siblings.length <= 1) {
-        providerVariantsWrap.classList.add('hidden');
+        providerSelectWrap.classList.add('hidden');
+        providerVariantSelect.required = false;
         return;
       }
-      providerVariantsWrap.classList.remove('hidden');
+
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'قم بالتحديد';
+      providerVariantSelect.appendChild(placeholder);
+
       siblings.forEach(p => {
         const price = p.final_price ?? p.provider_price ?? p.price ?? '';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'variant-btn' + (String(p.id) === String(activeProd.id) ? ' active' : '');
-        btn.innerHTML = `<strong>${escapeHtml(p.name || `منتج #${p.id}`)}</strong><small>${escapeHtml(p.fullPath || '')}</small><span>${escapeHtml(formatPrice(price))}</span>`;
-        btn.addEventListener('click', () => {
-          providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          applyProductDetailsToModal(p);
-        });
-        providerVariantsGrid.appendChild(btn);
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = `${p.name || `منتج #${p.id}`} — ${formatPrice(price)}`;
+        providerVariantSelect.appendChild(opt);
       });
+
+      providerVariantSelect.value = String(activeProd.id);
+      providerVariantSelect.required = true;
+      providerSelectWrap.classList.remove('hidden');
     }
+
+    providerVariantSelect.addEventListener('change', () => {
+      const id = providerVariantSelect.value;
+      if (!id) return;
+      const prod = providerProductsCache.find(p => String(p.id) === String(id));
+      if (prod) applyProductDetailsToModal(prod);
+    });
 
     window.openOrderForProviderProduct = function(productId) {
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
       if (!prod) return;
       applyProductDetailsToModal(prod);
-      renderSyriatelVariantsInModal(prod);
+      populateSyriatelSelect(prod);
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1185,8 +1190,9 @@
         }
         orderForm.reset();
         buildProviderDynamicFields([]);
-        providerVariantsWrap.classList.add('hidden');
-        providerVariantsGrid.innerHTML = '';
+        providerSelectWrap.classList.add('hidden');
+        providerVariantSelect.innerHTML = '';
+        providerVariantSelect.required = false;
         orderAccountEl.required = true;
         selectedProviderProduct = null;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
