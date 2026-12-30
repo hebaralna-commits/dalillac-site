@@ -432,12 +432,8 @@
     const THEME_KEY = 'dalillac_theme';
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
-    // فئات التحويل الافتراضية (تُستخدم لمنتجات الوحدات/الرصيد إذا لم يرسل المزوّد قائمة خيارات)
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
-    // تسعير يدوي اختياري لفئة محددة إذا كان يختلف عن (فئة × سعر المزوّد)
-    const TIER_PRICE_OVERRIDES = {
-      // مثال: '1.92': 2.00
-    };
+    const TIER_PRICE_OVERRIDES = {};
 
     const catalogGrid = document.getElementById('catalogGrid');
     const catalogMsg = document.getElementById('catalogMsg');
@@ -483,7 +479,8 @@
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
     let selectedProviderProduct = null;
-    let activeFieldId = 'الرقم';
+    let activeFieldId = 'number';
+    let activeTierFieldId = 'quantity';
     let navPath = [];
     let folderNavIndex = [];
 
@@ -540,6 +537,15 @@
       return String(s || '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
     }
 
+    function parseDecimal(val) {
+      if (val === '' || val === null || val === undefined) return NaN;
+      const cleaned = String(val)
+        .trim()
+        .replace(/[\u066c,]/g, '')
+        .replace(/\u066b/g, '.');
+      return Number(cleaned);
+    }
+
     function isUnitTierProduct(p) {
       const t = normalizeArabic(`${p?.name || ''} ${p?.fullPath || ''}`);
       return t.includes('وحدات') || t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('mtn');
@@ -547,16 +553,28 @@
 
     function getUnitRate(p) {
       const raw = p?.final_price ?? p?.provider_price ?? p?.price ?? '';
-      const num = Number(String(raw).replace(',', '.'));
+      const num = parseDecimal(raw);
       return Number.isFinite(num) && num > 0 ? num : null;
     }
 
     function formatPrice(val) {
       if (val === '' || val === null || val === undefined) return '—';
-      const rawStr = String(val).trim();
-      const num = Number(rawStr.replace(',', '.'));
-      if (!Number.isFinite(num)) return rawStr || '—';
+      const num = parseDecimal(val);
+      if (!Number.isFinite(num)) return String(val).trim() || '—';
       return num.toLocaleString('en-US', { maximumFractionDigits: 20 });
+    }
+
+    function parseOptionsField(rawOpts) {
+      if (Array.isArray(rawOpts)) {
+        return rawOpts.map(o => ({
+          value: String(o?.value ?? o ?? '').trim(),
+          label: String(o?.label ?? o?.value ?? o ?? '').trim()
+        })).filter(o => o.value);
+      }
+      if (typeof rawOpts === 'string' && rawOpts.trim()) {
+        return rawOpts.split(/[-,|]/).map(s => s.trim()).filter(Boolean).map(v => ({ value: v, label: v }));
+      }
+      return [];
     }
 
     function detectArtStyle(label) {
@@ -901,12 +919,12 @@
     };
 
     function computeTierPrice(prod, tierVal) {
-      const key = String(tierVal);
+      const key = String(tierVal).trim();
       if (Object.prototype.hasOwnProperty.call(TIER_PRICE_OVERRIDES, key)) {
         return Number(TIER_PRICE_OVERRIDES[key]);
       }
       const rate = getUnitRate(prod);
-      const tierNum = Number(String(tierVal).replace(',', '.'));
+      const tierNum = parseDecimal(key);
       if (rate !== null && Number.isFinite(tierNum) && tierNum > 0) {
         return Number((rate * tierNum).toFixed(4));
       }
@@ -936,35 +954,38 @@
 
       let infoList = [];
       try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
-      const firstField = Array.isArray(infoList) && infoList.length ? infoList[0] : null;
-      activeFieldId = String(firstField?.fieldId || firstField?.name || firstField?.key || 'الرقم');
-      orderNumberEl.placeholder = String(firstField?.name || 'الرقم');
+      const textField = Array.isArray(infoList) ? (infoList.find(f => String(f?.type || '').toLowerCase() === 'text') || infoList[0]) : null;
+      const selectField = Array.isArray(infoList) ? infoList.find(f => String(f?.type || '').toLowerCase() === 'select' || f?.options) : null;
 
-      orderTierSelect.innerHTML = '';
-      if (Array.isArray(firstField?.options) && firstField.options.length) {
-        firstField.options.forEach(opt => {
-          const val = String(opt.value ?? opt);
-          const lbl = String(opt.label ?? opt);
-          const o = document.createElement('option');
-          o.value = val;
-          o.textContent = lbl;
-          orderTierSelect.appendChild(o);
+      activeFieldId = String(textField?.fieldId || textField?.name || textField?.key || 'number');
+      activeTierFieldId = String(selectField?.fieldId || selectField?.name || selectField?.key || 'quantity');
+      orderNumberEl.placeholder = String(textField?.name || 'الرقم');
+      if (textField?.min) orderNumberEl.minLength = Number(textField.min);
+      if (textField?.max) orderNumberEl.maxLength = Number(textField.max);
+
+      const parsedOpts = parseOptionsField(selectField?.options);
+      const uniqueTiers = new Map();
+
+      if (parsedOpts.length) {
+        parsedOpts.forEach(o => {
+          if (!uniqueTiers.has(o.value)) uniqueTiers.set(o.value, o.label);
         });
       } else if (isUnitTierProduct(prod)) {
         DEFAULT_TIERS.forEach(t => {
-          const price = computeTierPrice(prod, t);
-          const o = document.createElement('option');
-          o.value = String(t);
-          o.textContent = price ? `${t} — ${formatPrice(price)}` : String(t);
-          orderTierSelect.appendChild(o);
+          const k = String(t);
+          if (!uniqueTiers.has(k)) uniqueTiers.set(k, k);
         });
       } else {
-        const rate = getUnitRate(prod);
-        const o = document.createElement('option');
-        o.value = '1';
-        o.textContent = rate ? `فئة ثابتة — ${formatPrice(rate)}` : 'مخصص';
-        orderTierSelect.appendChild(o);
+        uniqueTiers.set('1', 'فئة 1');
       }
+
+      orderTierSelect.innerHTML = '';
+      uniqueTiers.forEach((label, val) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        orderTierSelect.appendChild(o);
+      });
 
       updateOrderPriceFromTier();
       setMsg(orderMsg, '');
@@ -1110,7 +1131,7 @@
         return;
       }
 
-      const providerInfo = { [activeFieldId]: numberVal, tier: tierVal };
+      const providerInfo = { [activeFieldId]: numberVal, [activeTierFieldId]: tierVal };
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
         const payload = {
