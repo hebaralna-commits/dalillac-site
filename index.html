@@ -72,7 +72,6 @@
     .verified-badge { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; color: #4ade80; background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.45); vertical-align: middle; }
     body.light .verified-badge { color: #166534; background: #dcfce7; border-color: #86efac; }
 
-    /* Breadcrumb / Back bar */
     .crumb-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .crumb-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; }
     .crumb-pill { background: rgba(220, 38, 38, 0.16); border: 1px solid rgba(220, 38, 38, 0.45); color: #fca5a5; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
@@ -80,7 +79,6 @@
     .crumb-sep { color: var(--muted); }
     .crumb-actions { display: flex; align-items: center; gap: 8px; }
 
-    /* Square Tile Grid (2 cols like reference) */
     .tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (min-width: 780px) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -117,7 +115,7 @@
     .tile-art.theme-games { background: linear-gradient(145deg, #090b10 0%, #1e293b 55%, #dc2626 100%); color: #fff; }
 
     .tile-badge { position: absolute; top: 8px; left: 8px; background: rgba(9, 11, 16, 0.82); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); }
-    .tile-mark { font-size: 26px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.1; }
+    .tile-mark { font-size: 24px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.1; }
     .tile-sub { font-size: 11px; font-weight: 800; opacity: 0.9; margin-top: 6px; }
     .tile-title { text-align: center; font-size: 14px; font-weight: 900; line-height: 1.35; }
     .tile-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); padding: 0 2px; }
@@ -152,7 +150,6 @@
     .contact-card strong { color: var(--green); direction: ltr; unicode-bidi: isolate; }
     body.light .contact-card strong { color: #15803d; }
 
-    /* Bottom Mobile Nav like reference */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -165,20 +162,7 @@
       grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px;
     }
-    .bnav-btn {
-      background: none;
-      border: 0;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 10px;
-    }
+    .bnav-btn { background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; cursor: pointer; padding: 4px; border-radius: 10px; }
     .bnav-btn.active { color: #ffffff; background: var(--red); }
     .bnav-btn span:first-child { font-size: 16px; }
 
@@ -306,7 +290,7 @@
 
       <div class="crumb-bar">
         <div id="crumbTrail" class="crumb-trail">
-          <span class="crumb-pill" onclick="goCatalogRoot()">المنتجات</span>
+          <span class="crumb-pill" data-crumb="root">المنتجات</span>
         </div>
         <div class="crumb-actions">
           <button id="backCatalogBtn" class="icon-btn hidden" type="button">← رجوع</button>
@@ -362,7 +346,6 @@
     </aside>
   </div>
 
-  <!-- Orders & Payments Modal -->
   <div id="recordsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recordsTitle">
     <div class="modal wide">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -383,7 +366,6 @@
     </div>
   </div>
 
-  <!-- Order Service Modal -->
   <div id="orderModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
     <div class="modal">
       <h2 id="orderTitle">طلب خدمة / شحن</h2>
@@ -401,7 +383,6 @@
     </div>
   </div>
 
-  <!-- Topup Modal -->
   <div id="topupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topupTitle">
     <div class="modal">
       <h2 id="topupTitle">دفعة شحن رصيد</h2>
@@ -435,7 +416,6 @@
     </div>
   </div>
 
-  <!-- Contact Modal -->
   <div id="contactModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
     <div class="modal">
       <h2 id="contactTitle">تواصل معنا</h2>
@@ -455,7 +435,6 @@
     </div>
   </div>
 
-  <!-- Info Modal -->
   <div id="infoModal" class="modal-backdrop">
     <div class="modal">
       <h2 id="infoTitle"></h2>
@@ -516,7 +495,8 @@
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
     let selectedProviderProduct = null;
-    let navPath = []; // e.g. ['رصيد موبايل', 'وحدات MTN']
+    let navPath = [];
+    let folderNavIndex = [];
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
@@ -635,14 +615,22 @@
     }
 
     function renderBreadcrumb() {
-      const parts = ['<span class="crumb-pill" onclick="goCatalogRoot()">المنتجات</span>'];
+      const parts = ['<span class="crumb-pill" data-crumb="root">المنتجات</span>'];
       navPath.forEach((seg, idx) => {
         parts.push('<span class="crumb-sep">‹</span>');
-        parts.push(`<span class="crumb-pill" onclick="goCatalogLevel(${idx})">${escapeHtml(seg)}</span>`);
+        parts.push(`<span class="crumb-pill" data-crumb="${idx}">${escapeHtml(seg)}</span>`);
       });
       crumbTrail.innerHTML = parts.join('');
       backCatalogBtn.classList.toggle('hidden', navPath.length === 0);
     }
+
+    crumbTrail.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-crumb]');
+      if (!pill) return;
+      const val = pill.dataset.crumb;
+      if (val === 'root') goCatalogRoot();
+      else goCatalogLevel(Number(val));
+    });
 
     window.goCatalogRoot = function() {
       navPath = [];
@@ -654,9 +642,17 @@
       renderCatalog();
     };
 
+    window.openFolderByIndex = function(idx) {
+      const name = folderNavIndex[idx];
+      if (!name) return;
+      navPath.push(name);
+      renderCatalog();
+    };
+
     function renderCatalog() {
       renderBreadcrumb();
       const q = (searchCat.value || '').trim().toLowerCase();
+      folderNavIndex = [];
 
       if (q) {
         const matches = providerProductsCache.filter(p =>
@@ -701,9 +697,10 @@
       });
 
       const folderCards = Array.from(folderCounts.entries()).map(([name, count]) => {
+        const idx = folderNavIndex.push(name) - 1;
         const art = detectArtStyle(name);
         return `
-          <div class="tile-card" onclick="openFolder(${JSON.stringify(name)})">
+          <div class="tile-card" data-folder-idx="${idx}">
             <div class="tile-art ${art.cls}">
               <span class="tile-badge">${count}</span>
               <div class="tile-mark">${escapeHtml(art.mark)}</div>
@@ -729,7 +726,7 @@
       const price = p.final_price ?? p.provider_price ?? p.price ?? '';
       const art = detectArtStyle(`${p.fullPath || ''} ${p.name || ''}`);
       return `
-        <div class="tile-card" onclick="openOrderForProviderProduct('${escapeHtml(String(p.id))}')">
+        <div class="tile-card" data-prod-id="${escapeHtml(String(p.id))}">
           <div class="tile-art ${art.cls}">
             <span class="tile-badge">#${escapeHtml(String(p.id))}</span>
             <div class="tile-mark">${escapeHtml(formatPrice(price))}</div>
@@ -744,10 +741,17 @@
       `;
     }
 
-    window.openFolder = function(name) {
-      navPath.push(name);
-      renderCatalog();
-    };
+    catalogGrid.addEventListener('click', (e) => {
+      const folderEl = e.target.closest('[data-folder-idx]');
+      if (folderEl) {
+        openFolderByIndex(Number(folderEl.dataset.folderIdx));
+        return;
+      }
+      const prodEl = e.target.closest('[data-prod-id]');
+      if (prodEl) {
+        openOrderForProviderProduct(prodEl.dataset.prodId);
+      }
+    });
 
     async function loadProviderProducts(silent = false) {
       const s = loadSession();
