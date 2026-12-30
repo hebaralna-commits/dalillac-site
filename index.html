@@ -420,7 +420,7 @@
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
-        <input id="orderAccount" type="text" placeholder="ID / رقم الحساب / البريد المطلوب شحنه" required />
+        <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
         <input id="orderAmount" type="number" min="1" step="any" placeholder="قيمة الطلب" required />
         <div id="orderMsg" class="msg"></div>
         <div class="modal-actions">
@@ -518,6 +518,7 @@
     const providerProductsMsg = document.getElementById('providerProductsMsg');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
     const providerDynamicFields = document.getElementById('providerDynamicFields');
+    const orderAccountEl = document.getElementById('orderAccount');
     const searchCat = document.getElementById('searchCat');
     const topSearchWrap = document.getElementById('topSearchWrap');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
@@ -882,34 +883,55 @@
 
     function buildProviderDynamicFields(infoList) {
       providerDynamicFields.innerHTML = '';
-      if (!Array.isArray(infoList) || !infoList.length) return;
+      if (!Array.isArray(infoList) || !infoList.length) return false;
       infoList.forEach((f, idx) => {
-        const fieldId = String(f.fieldId || `field_${idx}`);
+        const fieldId = String(f.fieldId || f.name || f.key || `field_${idx}`);
         const label = String(f.name || fieldId);
-        const type = f.type === 'number' ? 'number' : 'text';
+        const isRequired = f.required !== false;
         const minLen = Number(f.min);
         const maxLen = Number(f.max);
         const wrap = document.createElement('div');
         wrap.className = 'field';
         const lbl = document.createElement('label');
-        lbl.textContent = label;
-        const inp = document.createElement('input');
-        inp.type = type;
-        inp.dataset.fieldId = fieldId;
-        inp.placeholder = label;
-        inp.required = true;
-        if (Number.isFinite(minLen) && minLen > 0) inp.minLength = minLen;
-        if (Number.isFinite(maxLen) && maxLen > 0) inp.maxLength = maxLen;
+        lbl.textContent = label + (isRequired ? ' *' : '');
         wrap.appendChild(lbl);
-        wrap.appendChild(inp);
+
+        if (Array.isArray(f.options) && f.options.length) {
+          const sel = document.createElement('select');
+          sel.dataset.fieldId = fieldId;
+          sel.required = isRequired;
+          const ph = document.createElement('option');
+          ph.value = '';
+          ph.textContent = 'اختر ' + label;
+          sel.appendChild(ph);
+          f.options.forEach(opt => {
+            const o = document.createElement('option');
+            o.value = String(opt.value ?? opt);
+            o.textContent = String(opt.label ?? opt);
+            sel.appendChild(o);
+          });
+          wrap.appendChild(sel);
+        } else {
+          const inp = document.createElement('input');
+          inp.type = f.type === 'number' ? 'number' : 'text';
+          inp.dataset.fieldId = fieldId;
+          inp.placeholder = label;
+          inp.required = isRequired;
+          if (Number.isFinite(minLen) && minLen > 0) inp.minLength = minLen;
+          if (Number.isFinite(maxLen) && maxLen > 0) inp.maxLength = maxLen;
+          wrap.appendChild(inp);
+        }
         providerDynamicFields.appendChild(wrap);
       });
+      return true;
     }
 
     window.openOrderForCategory = function(title) {
       if (!loadSession()) return;
       selectedProviderProduct = null;
       buildProviderDynamicFields([]);
+      orderAccountEl.required = true;
+      orderAccountEl.placeholder = 'ID / رقم الحساب / البريد المطلوب شحنه';
       document.getElementById('orderService').value = title;
       document.getElementById('orderAmount').value = '';
       document.getElementById('orderAmount').readOnly = false;
@@ -927,7 +949,11 @@
       try {
         infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]');
       } catch { infoList = []; }
-      buildProviderDynamicFields(infoList);
+      const hasDynamic = buildProviderDynamicFields(infoList);
+      orderAccountEl.required = !hasDynamic;
+      orderAccountEl.placeholder = hasDynamic
+        ? 'مرجع إضافي أو ملاحظة (اختياري)'
+        : 'ID / رقم الحساب / البريد المطلوب شحنه';
       const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
       const amtEl = document.getElementById('orderAmount');
       amtEl.value = price !== '' ? price : '';
@@ -1096,17 +1122,24 @@
       const s = loadSession();
       if (!s || !s.customer) return;
       const service = document.getElementById('orderService').value.trim();
-      const account = document.getElementById('orderAccount').value.trim();
+      const rawAccount = orderAccountEl.value.trim();
       const amount = Number(document.getElementById('orderAmount').value);
-      if (!service || !account || !Number.isFinite(amount) || amount <= 0) {
+      if (!service || !Number.isFinite(amount) || amount <= 0) {
         setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err');
         return;
       }
 
       const providerInfo = {};
-      providerDynamicFields.querySelectorAll('input[data-field-id]').forEach(inp => {
-        providerInfo[inp.dataset.fieldId] = inp.value.trim();
+      providerDynamicFields.querySelectorAll('[data-field-id]').forEach(el => {
+        providerInfo[el.dataset.fieldId] = String(el.value || '').trim();
       });
+
+      const firstDynamicVal = Object.values(providerInfo).find(v => v !== '') || '';
+      const effectiveAccount = rawAccount || firstDynamicVal;
+      if (!effectiveAccount) {
+        setMsg(orderMsg, 'أدخل رقم الحساب أو الحقل المطلوب للطلب.', 'err');
+        return;
+      }
 
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
@@ -1116,7 +1149,7 @@
           phone: s.customer.phone,
           name: s.customer.name,
           amount,
-          method: account,
+          method: effectiveAccount,
           ref: service
         };
         if (selectedProviderProduct) {
@@ -1132,7 +1165,7 @@
         store.orders.unshift({
           phone: s.customer.phone,
           amount: res.amount ?? amount,
-          method: account,
+          method: effectiveAccount,
           ref: service,
           status: res.status || 'pending',
           date: new Date().toLocaleString('en-GB')
@@ -1145,6 +1178,7 @@
         }
         orderForm.reset();
         buildProviderDynamicFields([]);
+        orderAccountEl.required = true;
         selectedProviderProduct = null;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
       } catch (err) {
