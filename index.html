@@ -359,14 +359,25 @@
     <div class="modal">
       <h2 id="orderTitle">طلب خدمة / شحن</h2>
       <form id="orderForm" class="auth-form">
-        <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
-        <div id="providerSelectWrap" class="field hidden">
-          <label for="providerVariantSelect">الفئة / الرصيد *</label>
-          <select id="providerVariantSelect"></select>
+        <input id="orderService" type="hidden" />
+        <input id="orderAccount" type="hidden" />
+        <div id="providerDynamicFields" class="hidden"></div>
+
+        <div class="field">
+          <label for="orderNumber">الرقم *</label>
+          <input id="orderNumber" type="text" placeholder="الرقم" required />
         </div>
-        <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
-        <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
-        <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="قيمة الطلب" required />
+
+        <div class="field">
+          <label for="providerVariantSelect">الرصيد *</label>
+          <select id="providerVariantSelect" required></select>
+        </div>
+
+        <div class="field">
+          <label for="orderAmount">سعر الفئة *</label>
+          <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="سعر الفئة" required />
+        </div>
+
         <div id="orderMsg" class="msg"></div>
         <div class="modal-actions">
           <button class="btn" type="submit">شراء / إرسال الطلب</button>
@@ -450,9 +461,9 @@
     const crumbTrail = document.getElementById('crumbTrail');
     const backCatalogBtn = document.getElementById('backCatalogBtn');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
-    const providerSelectWrap = document.getElementById('providerSelectWrap');
     const providerVariantSelect = document.getElementById('providerVariantSelect');
     const providerDynamicFields = document.getElementById('providerDynamicFields');
+    const orderNumberEl = document.getElementById('orderNumber');
     const orderAccountEl = document.getElementById('orderAccount');
     const searchCat = document.getElementById('searchCat');
     const topSearchWrap = document.getElementById('topSearchWrap');
@@ -490,6 +501,7 @@
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
     let selectedProviderProduct = null;
+    let activeFieldId = 'الرقم';
     let navPath = [];
     let folderNavIndex = [];
 
@@ -546,9 +558,20 @@
       return String(s || '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
     }
 
-    function isSyriatelProduct(p) {
-      const t = normalizeArabic(`${p?.name || ''} ${p?.fullPath || ''}`);
-      return t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('syriatel');
+    function getCategoryKey(p) {
+      const segs = splitPath(p);
+      const base = segs.length > 1 ? segs.slice(0, -1).join(' / ') : (p.name || '');
+      const t = normalizeArabic(`${base} ${p?.name || ''}`);
+      if (t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('syriatel')) return 'syriatel';
+      if (t.includes('mtn')) return 'mtn';
+      if (t.includes('اصدقاء')) return 'friends';
+      return normalizeArabic(base || p.id);
+    }
+
+    function getProductPrice(p) {
+      const price = p?.final_price ?? p?.provider_price ?? p?.price ?? '';
+      const num = Number(String(price).replace(',', '.'));
+      return Number.isFinite(num) ? num : null;
     }
 
     function formatPrice(val) {
@@ -817,7 +840,7 @@
         const code = normalizeStatus(r.status);
         const title = currentRecordKind === 'orders' ? (r.ref || 'طلب خدمة') : (r.method || 'وسيلة دفع');
         const extra = currentRecordKind === 'orders'
-          ? (r.method ? `الحساب/المعرف: ${r.method}` : '')
+          ? (r.method ? `الرقم/الحساب: ${r.method}` : '')
           : (r.ref ? `رقم العملية: ${r.ref}` : '');
         return `
           <div class="record-card">
@@ -900,64 +923,24 @@
       }
     };
 
-    function buildProviderDynamicFields(infoList) {
-      providerDynamicFields.innerHTML = '';
-      if (!Array.isArray(infoList) || !infoList.length) return false;
-      infoList.forEach((f, idx) => {
-        const fieldId = String(f.fieldId || f.name || f.key || `field_${idx}`);
-        const label = String(f.name || fieldId);
-        const isRequired = f.required !== false;
-        const minLen = Number(f.min);
-        const maxLen = Number(f.max);
-        const wrap = document.createElement('div');
-        wrap.className = 'field';
-        const lbl = document.createElement('label');
-        lbl.textContent = label + (isRequired ? ' *' : '');
-        wrap.appendChild(lbl);
-
-        if (Array.isArray(f.options) && f.options.length) {
-          const sel = document.createElement('select');
-          sel.dataset.fieldId = fieldId;
-          sel.required = isRequired;
-          const ph = document.createElement('option');
-          ph.value = '';
-          ph.textContent = 'قم بالتحديد';
-          sel.appendChild(ph);
-          f.options.forEach(opt => {
-            const o = document.createElement('option');
-            o.value = String(opt.value ?? opt);
-            o.textContent = String(opt.label ?? opt);
-            sel.appendChild(o);
-          });
-          wrap.appendChild(sel);
-        } else {
-          const inp = document.createElement('input');
-          inp.type = f.type === 'number' ? 'number' : 'text';
-          inp.dataset.fieldId = fieldId;
-          inp.placeholder = label;
-          inp.required = isRequired;
-          if (Number.isFinite(minLen) && minLen > 0) inp.minLength = minLen;
-          if (Number.isFinite(maxLen) && maxLen > 0) inp.maxLength = maxLen;
-          wrap.appendChild(inp);
-        }
-        providerDynamicFields.appendChild(wrap);
-      });
-      return true;
-    }
-
     function applyProductDetailsToModal(prod) {
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
+
       let infoList = [];
       try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
-      const hasDynamic = buildProviderDynamicFields(infoList);
-      orderAccountEl.required = !hasDynamic;
-      orderAccountEl.placeholder = hasDynamic ? 'مرجع إضافي أو ملاحظة (اختياري)' : 'ID / رقم الحساب / البريد المطلوب شحنه';
-      const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
+      const firstField = Array.isArray(infoList) && infoList.length ? infoList[0] : null;
+      activeFieldId = String(firstField?.fieldId || firstField?.name || firstField?.key || 'الرقم');
+      orderNumberEl.placeholder = String(firstField?.name || 'الرقم');
+      const minLen = Number(firstField?.min);
+      const maxLen = Number(firstField?.max);
+      if (Number.isFinite(minLen) && minLen > 0) orderNumberEl.minLength = minLen; else orderNumberEl.removeAttribute('minLength');
+      if (Number.isFinite(maxLen) && maxLen > 0) orderNumberEl.maxLength = maxLen; else orderNumberEl.removeAttribute('maxLength');
+
+      const price = getProductPrice(prod);
       const amtEl = document.getElementById('orderAmount');
-      const numPrice = Number(String(price).replace(',', '.'));
-      if (price !== '' && Number.isFinite(numPrice) && numPrice > 0) {
-        amtEl.value = numPrice;
+      if (price !== null && price > 0) {
+        amtEl.value = price;
         amtEl.readOnly = true;
       } else {
         amtEl.value = '';
@@ -965,41 +948,24 @@
       }
     }
 
-    function populateSyriatelSelect(activeProd) {
+    function populateBalanceSelect(activeProd) {
+      const catKey = getCategoryKey(activeProd);
+      const siblings = providerProductsCache.filter(p => getCategoryKey(p) === catKey);
+      const list = siblings.length ? siblings : [activeProd];
+
       providerVariantSelect.innerHTML = '';
-      if (!isSyriatelProduct(activeProd)) {
-        providerSelectWrap.classList.add('hidden');
-        providerVariantSelect.required = false;
-        return;
-      }
-      const siblings = providerProductsCache.filter(isSyriatelProduct);
-      if (siblings.length <= 1) {
-        providerSelectWrap.classList.add('hidden');
-        providerVariantSelect.required = false;
-        return;
-      }
-
-      const placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = 'قم بالتحديد';
-      providerVariantSelect.appendChild(placeholder);
-
-      siblings.forEach(p => {
-        const price = p.final_price ?? p.provider_price ?? p.price ?? '';
+      list.forEach(p => {
+        const price = formatPrice(p.final_price ?? p.provider_price ?? p.price ?? '');
         const opt = document.createElement('option');
         opt.value = String(p.id);
-        opt.textContent = `${p.name || `منتج #${p.id}`} — ${formatPrice(price)}`;
+        opt.textContent = `${p.name || `منتج #${p.id}`} (${price})`;
         providerVariantSelect.appendChild(opt);
       });
-
       providerVariantSelect.value = String(activeProd.id);
-      providerVariantSelect.required = true;
-      providerSelectWrap.classList.remove('hidden');
     }
 
     providerVariantSelect.addEventListener('change', () => {
       const id = providerVariantSelect.value;
-      if (!id) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(id));
       if (prod) applyProductDetailsToModal(prod);
     });
@@ -1008,8 +974,10 @@
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
       if (!prod) return;
+      orderNumberEl.value = '';
+      orderAccountEl.value = '';
       applyProductDetailsToModal(prod);
-      populateSyriatelSelect(prod);
+      populateBalanceSelect(prod);
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1143,19 +1111,14 @@
       const s = loadSession();
       if (!s || !s.customer) return;
       const service = document.getElementById('orderService').value.trim();
-      const rawAccount = orderAccountEl.value.trim();
+      const numberVal = orderNumberEl.value.trim();
       const amount = Number(document.getElementById('orderAmount').value);
-      if (!service || !Number.isFinite(amount) || amount <= 0) { setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err'); return; }
+      if (!service || !numberVal || !Number.isFinite(amount) || amount <= 0) {
+        setMsg(orderMsg, 'أدخل الرقم واختر الفئة بشكل صحيح.', 'err');
+        return;
+      }
 
-      const providerInfo = {};
-      providerDynamicFields.querySelectorAll('[data-field-id]').forEach(el => {
-        providerInfo[el.dataset.fieldId] = String(el.value || '').trim();
-      });
-
-      const firstDynamicVal = Object.values(providerInfo).find(v => v !== '') || '';
-      const effectiveAccount = rawAccount || firstDynamicVal;
-      if (!effectiveAccount) { setMsg(orderMsg, 'أدخل رقم الحساب أو الحقل المطلوب للطلب.', 'err'); return; }
-
+      const providerInfo = { [activeFieldId]: numberVal };
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
         const payload = {
@@ -1164,7 +1127,7 @@
           phone: s.customer.phone,
           name: s.customer.name,
           amount,
-          method: effectiveAccount,
+          method: numberVal,
           ref: service
         };
         if (selectedProviderProduct) {
@@ -1177,7 +1140,7 @@
         store.orders.unshift({
           phone: s.customer.phone,
           amount: res.amount ?? amount,
-          method: effectiveAccount,
+          method: numberVal,
           ref: service,
           status: res.status || 'pending',
           date: new Date().toLocaleString('en-GB')
@@ -1189,11 +1152,6 @@
           renderAccount(s.customer);
         }
         orderForm.reset();
-        buildProviderDynamicFields([]);
-        providerSelectWrap.classList.add('hidden');
-        providerVariantSelect.innerHTML = '';
-        providerVariantSelect.required = false;
-        orderAccountEl.required = true;
         selectedProviderProduct = null;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
       } catch (err) { setMsg(orderMsg, 'خطأ: ' + err.message, 'err'); }
