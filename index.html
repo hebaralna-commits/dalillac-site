@@ -139,15 +139,16 @@
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
     .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--red); border-radius: 16px; padding: 18px; display: grid; gap: 10px; max-height: 88vh; overflow-y: auto; }
+    .modal { width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--red); border-radius: 16px; padding: 18px; display: grid; gap: 10px; max-height: 88vh; overflow-y: auto; }
     .modal.wide { max-width: 560px; max-height: 85vh; overflow-y: auto; }
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
-    .variant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .variant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; }
     .variant-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 10px; text-align: right; cursor: pointer; display: grid; gap: 4px; }
     .variant-btn.active { border-color: var(--red); background: rgba(220, 38, 38, 0.16); }
-    .variant-btn strong { font-size: 13px; }
+    .variant-btn strong { font-size: 12px; line-height: 1.3; }
+    .variant-btn small { font-size: 10px; color: var(--muted); }
     .variant-btn span { font-size: 12px; color: var(--green); font-weight: 800; direction: ltr; unicode-bidi: isolate; }
 
     .contact-links { display: grid; gap: 10px; }
@@ -367,7 +368,7 @@
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
         <div id="providerVariantsWrap" class="field hidden">
-          <label>اختر الفئة / الباقة</label>
+          <label>الفئات / الباقات المتاحة (اضغط لتغيير الفئة)</label>
           <div id="providerVariantsGrid" class="variant-grid"></div>
         </div>
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
@@ -495,9 +496,7 @@
     let currentRecordKind = 'orders';
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
-    let groupedCatalogItems = [];
     let selectedProviderProduct = null;
-    let selectedVariant = null;
     let navPath = [];
     let folderNavIndex = [];
 
@@ -552,6 +551,11 @@
 
     function normalizeArabic(s) {
       return String(s || '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().trim();
+    }
+
+    function isSyriatelProduct(p) {
+      const t = normalizeArabic(`${p?.name || ''} ${p?.fullPath || ''}`);
+      return t.includes('سيريتل') || t.includes('سيرياتيل') || t.includes('syriatel');
     }
 
     function formatPrice(val) {
@@ -610,75 +614,6 @@
         .filter(Boolean);
     }
 
-    function getSyriatelGroupKey(p) {
-      const text = normalizeArabic(`${p.name || ''} ${p.fullPath || ''}`);
-      if (text.includes('سيريتل') || text.includes('سيرياتيل') || text.includes('syriatel')) {
-        return 'syriatel_all_categories';
-      }
-      return null;
-    }
-
-    function buildGroupedItems(products) {
-      const groups = new Map();
-      const result = [];
-
-      products.forEach((p) => {
-        const segs = splitPath(p);
-        const gKey = getSyriatelGroupKey(p);
-
-        if (!gKey) {
-          result.push({
-            key: `single_${p.id}`,
-            id: String(p.id),
-            name: p.name || 'منتج',
-            fullPath: p.fullPath || p.name || '',
-            segs,
-            is_available: p.is_available !== false,
-            price: p.final_price ?? p.provider_price ?? p.price ?? '',
-            primaryProduct: p,
-            variants: []
-          });
-          return;
-        }
-
-        if (!groups.has(gKey)) {
-          const entry = {
-            key: gKey,
-            id: String(p.id),
-            name: 'رصيد وخدمات سيريتل',
-            fullPath: 'سيريتل',
-            segs: ['سيريتل'],
-            is_available: p.is_available !== false,
-            price: p.final_price ?? p.provider_price ?? p.price ?? '',
-            primaryProduct: p,
-            variants: []
-          };
-          groups.set(gKey, entry);
-          result.push(entry);
-        }
-
-        const entry = groups.get(gKey);
-        entry.variants.push({
-          id: String(p.id),
-          label: String(p.name || `فئة ${p.id}`),
-          price: p.final_price ?? p.provider_price ?? p.price ?? '',
-          product: p
-        });
-        if (p.is_available !== false) entry.is_available = true;
-      });
-
-      result.forEach((item) => {
-        if (item.variants.length > 1) {
-          const prices = item.variants
-            .map((v) => Number(String(v.price).replace(',', '.')))
-            .filter(Number.isFinite);
-          if (prices.length) item.price = Math.min(...prices);
-        }
-      });
-
-      return result;
-    }
-
     function renderBreadcrumb() {
       const parts = ['<span class="crumb-pill" data-crumb="root">المنتجات</span>'];
       navPath.forEach((seg, idx) => {
@@ -712,11 +647,10 @@
       folderNavIndex = [];
 
       if (q) {
-        const matches = groupedCatalogItems.filter(item =>
-          normalizeArabic(item.name).includes(q) ||
-          normalizeArabic(item.fullPath).includes(q) ||
-          String(item.id || '').toLowerCase().includes(q) ||
-          item.variants.some(v => normalizeArabic(v.label).includes(q))
+        const matches = providerProductsCache.filter(p =>
+          normalizeArabic(p.name).includes(q) ||
+          normalizeArabic(p.fullPath).includes(q) ||
+          String(p.id || '').toLowerCase().includes(q)
         );
         if (!matches.length) {
           catalogGrid.innerHTML = `<div class="msg">لا توجد نتائج مطابقة للبحث.</div>`;
@@ -728,11 +662,11 @@
 
       const depth = navPath.length;
       const folderCounts = new Map();
-      const directItems = [];
+      const directProducts = [];
       const normNav = navPath.map(normalizeArabic);
 
-      groupedCatalogItems.forEach(item => {
-        const segs = item.segs;
+      providerProductsCache.forEach(p => {
+        const segs = splitPath(p);
         const normSegs = segs.map(normalizeArabic);
         const matchesPrefix = normNav.every((val, i) => normSegs[i] === val);
         if (!matchesPrefix) return;
@@ -743,18 +677,18 @@
           folderCounts.set(fKey, { label: folderCounts.get(fKey)?.label || folderName, count: (folderCounts.get(fKey)?.count || 0) + 1 });
         } else if (segs.length === depth + 1) {
           const folderName = segs[depth];
-          const hasChildren = groupedCatalogItems.some(other => {
-            const oNorm = other.segs.map(normalizeArabic);
-            return other.segs.length > depth + 1 && [...normNav, normalizeArabic(folderName)].every((v, i) => oNorm[i] === v);
+          const hasChildren = providerProductsCache.some(other => {
+            const oNorm = splitPath(other).map(normalizeArabic);
+            return splitPath(other).length > depth + 1 && [...normNav, normalizeArabic(folderName)].every((v, i) => oNorm[i] === v);
           });
           if (hasChildren) {
             const fKey = normalizeArabic(folderName);
             folderCounts.set(fKey, { label: folderCounts.get(fKey)?.label || folderName, count: (folderCounts.get(fKey)?.count || 0) + 1 });
           } else {
-            directItems.push(item);
+            directProducts.push(p);
           }
         } else {
-          directItems.push(item);
+          directProducts.push(p);
         }
       });
 
@@ -773,7 +707,7 @@
         `;
       });
 
-      const productCards = directItems.map(renderProductTile);
+      const productCards = directProducts.map(renderProductTile);
       const allCards = [...folderCards, ...productCards];
 
       if (!allCards.length) {
@@ -783,20 +717,21 @@
       catalogGrid.innerHTML = allCards.join('');
     }
 
-    function renderProductTile(item) {
-      const art = detectArtStyle(`${item.fullPath || ''} ${item.name || ''}`);
-      const badgeText = item.variants.length > 1 ? `${item.variants.length} فئات` : `#${item.id}`;
+    function renderProductTile(p) {
+      const available = p.is_available !== false;
+      const price = p.final_price ?? p.provider_price ?? p.price ?? '';
+      const art = detectArtStyle(`${p.fullPath || ''} ${p.name || ''}`);
       return `
-        <div class="tile-card" data-item-key="${escapeHtml(item.key)}">
+        <div class="tile-card" data-prod-id="${escapeHtml(String(p.id))}">
           <div class="tile-art ${art.cls}">
-            <span class="tile-badge">${escapeHtml(badgeText)}</span>
-            <div class="tile-mark">${escapeHtml(formatPrice(item.price))}</div>
+            <span class="tile-badge">#${escapeHtml(String(p.id))}</span>
+            <div class="tile-mark">${escapeHtml(formatPrice(price))}</div>
             <div class="tile-sub">${escapeHtml(art.sub)}</div>
           </div>
-          <div class="tile-title">${escapeHtml(item.name || 'منتج')}</div>
+          <div class="tile-title">${escapeHtml(p.name || 'منتج')}</div>
           <div class="tile-footer">
-            <span class="${item.is_available ? 'pill-ok' : 'pill-off'}">${item.is_available ? 'متاح' : 'غير متاح'}</span>
-            <span class="tile-price">${escapeHtml(formatPrice(item.price))}</span>
+            <span class="${available ? 'pill-ok' : 'pill-off'}">${available ? 'متاح' : 'غير متاح'}</span>
+            <span class="tile-price">${escapeHtml(formatPrice(price))}</span>
           </div>
         </div>
       `;
@@ -805,8 +740,8 @@
     catalogGrid.addEventListener('click', (e) => {
       const folderEl = e.target.closest('[data-folder-idx]');
       if (folderEl) { openFolderByIndex(Number(folderEl.dataset.folderIdx)); return; }
-      const itemEl = e.target.closest('[data-item-key]');
-      if (itemEl) { openOrderForGroupedItem(itemEl.dataset.itemKey); }
+      const prodEl = e.target.closest('[data-prod-id]');
+      if (prodEl) { openOrderForProviderProduct(prodEl.dataset.prodId); }
     });
 
     async function loadProviderProducts(silent = false) {
@@ -818,9 +753,8 @@
         const items = res && (res.products || res.data);
         if (res && res.ok && Array.isArray(items)) {
           providerProductsCache = items.filter(p => p.enabled !== false);
-          groupedCatalogItems = buildGroupedItems(providerProductsCache);
           renderCatalog();
-          setMsg(catalogMsg, groupedCatalogItems.length ? '' : 'لا توجد منتجات مفعّلة حالياً من المزوّد.');
+          setMsg(catalogMsg, providerProductsCache.length ? '' : 'لا توجد منتجات مفعّلة حالياً من المزوّد.');
         } else if (!silent) {
           setMsg(catalogMsg, (res && res.error) || 'تعذر جلب منتجات المزوّد.');
         }
@@ -1020,6 +954,7 @@
 
     function applyProductDetailsToModal(prod) {
       selectedProviderProduct = prod;
+      document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
       let infoList = [];
       try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
       const hasDynamic = buildProviderDynamicFields(infoList);
@@ -1036,37 +971,39 @@
       }
     }
 
-    window.openOrderForGroupedItem = function(itemKey) {
-      if (!loadSession()) return;
-      const item = groupedCatalogItems.find(x => x.key === itemKey);
-      if (!item) return;
-
-      document.getElementById('orderService').value = item.name || `منتج #${item.id}`;
-      selectedVariant = null;
+    function renderSyriatelVariantsInModal(activeProd) {
       providerVariantsGrid.innerHTML = '';
-
-      if (item.variants.length > 1) {
-        providerVariantsWrap.classList.remove('hidden');
-        item.variants.forEach((v, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'variant-btn';
-          btn.innerHTML = `<strong>${escapeHtml(v.label)}</strong><span>${escapeHtml(formatPrice(v.price))}</span>`;
-          btn.addEventListener('click', () => {
-            selectedVariant = v;
-            providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById('orderService').value = v.label;
-            applyProductDetailsToModal(v.product);
-          });
-          providerVariantsGrid.appendChild(btn);
-          if (idx === 0) btn.click();
-        });
-      } else {
+      if (!isSyriatelProduct(activeProd)) {
         providerVariantsWrap.classList.add('hidden');
-        applyProductDetailsToModal(item.primaryProduct);
+        return;
       }
+      const siblings = providerProductsCache.filter(isSyriatelProduct);
+      if (siblings.length <= 1) {
+        providerVariantsWrap.classList.add('hidden');
+        return;
+      }
+      providerVariantsWrap.classList.remove('hidden');
+      siblings.forEach(p => {
+        const price = p.final_price ?? p.provider_price ?? p.price ?? '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'variant-btn' + (String(p.id) === String(activeProd.id) ? ' active' : '');
+        btn.innerHTML = `<strong>${escapeHtml(p.name || `منتج #${p.id}`)}</strong><small>${escapeHtml(p.fullPath || '')}</small><span>${escapeHtml(formatPrice(price))}</span>`;
+        btn.addEventListener('click', () => {
+          providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyProductDetailsToModal(p);
+        });
+        providerVariantsGrid.appendChild(btn);
+      });
+    }
 
+    window.openOrderForProviderProduct = function(productId) {
+      if (!loadSession()) return;
+      const prod = providerProductsCache.find(p => String(p.id) === String(productId));
+      if (!prod) return;
+      applyProductDetailsToModal(prod);
+      renderSyriatelVariantsInModal(prod);
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1251,7 +1188,6 @@
         providerVariantsGrid.innerHTML = '';
         orderAccountEl.required = true;
         selectedProviderProduct = null;
-        selectedVariant = null;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
       } catch (err) { setMsg(orderMsg, 'خطأ: ' + err.message, 'err'); }
     });
