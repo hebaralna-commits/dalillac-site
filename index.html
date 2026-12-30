@@ -144,24 +144,19 @@
     .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 
+    .variant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .variant-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 10px; text-align: right; cursor: pointer; display: grid; gap: 4px; }
+    .variant-btn.active { border-color: var(--red); background: rgba(220, 38, 38, 0.16); }
+    .variant-btn strong { font-size: 13px; }
+    .variant-btn span { font-size: 12px; color: var(--green); font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+
     .contact-links { display: grid; gap: 10px; }
     .contact-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 14px; }
     .contact-card:hover { border-color: var(--green); }
     .contact-card strong { color: var(--green); direction: ltr; unicode-bidi: isolate; }
     body.light .contact-card strong { color: #15803d; }
 
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 45;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px;
-    }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 45; background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; }
     .bnav-btn { background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; cursor: pointer; padding: 4px; border-radius: 10px; }
     .bnav-btn.active { color: #ffffff; background: var(--red); }
     .bnav-btn span:first-child { font-size: 16px; }
@@ -371,6 +366,10 @@
       <h2 id="orderTitle">طلب خدمة / شحن</h2>
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
+        <div id="providerVariantsWrap" class="field hidden">
+          <label>اختر الفئة / الباقة</label>
+          <div id="providerVariantsGrid" class="variant-grid"></div>
+        </div>
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
         <input id="orderAccount" type="text" placeholder="رقم الحساب / المرجع (اختياري لمنتجات المزوّد)" required />
         <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="قيمة الطلب" required />
@@ -457,6 +456,8 @@
     const crumbTrail = document.getElementById('crumbTrail');
     const backCatalogBtn = document.getElementById('backCatalogBtn');
     const syncProviderProductsBtn = document.getElementById('syncProviderProductsBtn');
+    const providerVariantsWrap = document.getElementById('providerVariantsWrap');
+    const providerVariantsGrid = document.getElementById('providerVariantsGrid');
     const providerDynamicFields = document.getElementById('providerDynamicFields');
     const orderAccountEl = document.getElementById('orderAccount');
     const searchCat = document.getElementById('searchCat');
@@ -495,6 +496,7 @@
     let currentStatusFilter = 'all';
     let providerProductsCache = [];
     let selectedProviderProduct = null;
+    let selectedVariant = null;
     let navPath = [];
     let folderNavIndex = [];
 
@@ -633,16 +635,8 @@
       else goCatalogLevel(Number(val));
     });
 
-    window.goCatalogRoot = function() {
-      navPath = [];
-      renderCatalog();
-    };
-
-    window.goCatalogLevel = function(idx) {
-      navPath = navPath.slice(0, idx + 1);
-      renderCatalog();
-    };
-
+    window.goCatalogRoot = function() { navPath = []; renderCatalog(); };
+    window.goCatalogLevel = function(idx) { navPath = navPath.slice(0, idx + 1); renderCatalog(); };
     window.openFolderByIndex = function(idx) {
       const name = folderNavIndex[idx];
       if (!name) return;
@@ -744,14 +738,9 @@
 
     catalogGrid.addEventListener('click', (e) => {
       const folderEl = e.target.closest('[data-folder-idx]');
-      if (folderEl) {
-        openFolderByIndex(Number(folderEl.dataset.folderIdx));
-        return;
-      }
+      if (folderEl) { openFolderByIndex(Number(folderEl.dataset.folderIdx)); return; }
       const prodEl = e.target.closest('[data-prod-id]');
-      if (prodEl) {
-        openOrderForProviderProduct(prodEl.dataset.prodId);
-      }
+      if (prodEl) { openOrderForProviderProduct(prodEl.dataset.prodId); }
     });
 
     async function loadProviderProducts(silent = false) {
@@ -891,10 +880,7 @@
     }
 
     function openRecordsModal(kind) {
-      if (!loadSession()) {
-        setMsg(authMsg, 'سجل دخولك أولاً لعرض السجل.', 'err');
-        return;
-      }
+      if (!loadSession()) { setMsg(authMsg, 'سجل دخولك أولاً لعرض السجل.', 'err'); return; }
       currentRecordKind = kind;
       currentStatusFilter = 'all';
       recordsTitle.textContent = kind === 'orders' ? 'طلباتي' : 'دفعاتي';
@@ -908,25 +894,14 @@
 
     window.drawerAction = function(type) {
       drawerBackdrop.classList.remove('open');
-      if (type === 'products') {
-        if (!loadSession()) return;
-        goCatalogRoot();
-      } else if (type === 'orders') {
-        openRecordsModal('orders');
-      } else if (type === 'payments') {
-        openRecordsModal('payments');
-      } else if (type === 'topup') {
-        openTopup();
-      } else if (type === 'logout') {
-        clearSession();
-        renderAccount(null);
-        setAuthMode('login');
-        setMsg(authMsg, 'تم تسجيل الخروج.');
-      } else if (type === 'contact') {
-        openContactModal();
-      } else if (type === 'password') {
-        showInfo('تغيير كلمة المرور', 'لتعديل كلمة المرور أو تحديث بيانات الحساب، يرجى التواصل مع الإدارة لتحديثها في لوحة المدير.');
-      } else if (type === 'statement') {
+      if (type === 'products') { if (!loadSession()) return; goCatalogRoot(); }
+      else if (type === 'orders') openRecordsModal('orders');
+      else if (type === 'payments') openRecordsModal('payments');
+      else if (type === 'topup') openTopup();
+      else if (type === 'logout') { clearSession(); renderAccount(null); setAuthMode('login'); setMsg(authMsg, 'تم تسجيل الخروج.'); }
+      else if (type === 'contact') openContactModal();
+      else if (type === 'password') showInfo('تغيير كلمة المرور', 'لتعديل كلمة المرور أو تحديث بيانات الحساب، يرجى التواصل مع الإدارة لتحديثها في لوحة المدير.');
+      else if (type === 'statement') {
         const s = loadSession();
         const bal = s && s.customer ? `${Number(s.customer.balance || 0).toLocaleString('en-US')} ${s.customer.currency || 'SYP'}` : '0 SYP';
         showInfo('البيان المالي', `الرصيد الحالي المعتمد في الجدول: ${bal}`);
@@ -934,6 +909,57 @@
         showInfo('الإشعارات', 'اضغط على الرصيد في الأعلى لمزامنة آخر تحديث من لوحة المدير.');
       }
     };
+
+    function extractProductVariants(prod) {
+      if (!prod || typeof prod !== 'object') return [];
+      const candidates = [prod.variants, prod.packages, prod.denominations, prod.options, prod.prices];
+      for (const c of candidates) {
+        if (Array.isArray(c) && c.length) {
+          return c.map((item, i) => {
+            if (typeof item === 'object' && item !== null) {
+              return {
+                id: String(item.id ?? item.value ?? i),
+                label: String(item.label ?? item.name ?? item.title ?? `فئة ${i + 1}`),
+                price: item.final_price ?? item.price ?? item.amount ?? ''
+              };
+            }
+            return { id: String(i), label: String(item), price: '' };
+          });
+        }
+      }
+      return [];
+    }
+
+    function renderProductVariants(variants, fallbackPrice) {
+      selectedVariant = null;
+      providerVariantsGrid.innerHTML = '';
+      if (!variants.length) {
+        providerVariantsWrap.classList.add('hidden');
+        return;
+      }
+      providerVariantsWrap.classList.remove('hidden');
+      const amtEl = document.getElementById('orderAmount');
+
+      variants.forEach((v, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'variant-btn';
+        const priceDisplay = v.price !== '' ? formatPrice(v.price) : formatPrice(fallbackPrice);
+        btn.innerHTML = `<strong>${escapeHtml(v.label)}</strong><span>${escapeHtml(priceDisplay)}</span>`;
+        btn.addEventListener('click', () => {
+          selectedVariant = v;
+          providerVariantsGrid.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const pVal = v.price !== '' ? v.price : fallbackPrice;
+          if (pVal !== '' && Number.isFinite(Number(String(pVal).replace(',', '.')))) {
+            amtEl.value = Number(String(pVal).replace(',', '.'));
+            amtEl.readOnly = true;
+          }
+        });
+        providerVariantsGrid.appendChild(btn);
+        if (idx === 0) btn.click();
+      });
+    }
 
     function buildProviderDynamicFields(infoList) {
       providerDynamicFields.innerHTML = '';
@@ -987,18 +1013,18 @@
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
       let infoList = [];
-      try {
-        infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]');
-      } catch { infoList = []; }
+      try { infoList = Array.isArray(prod.info) ? prod.info : JSON.parse(prod.info_json || '[]'); } catch { infoList = []; }
       const hasDynamic = buildProviderDynamicFields(infoList);
-      orderAccountEl.required = !hasDynamic;
-      orderAccountEl.placeholder = hasDynamic
-        ? 'مرجع إضافي أو ملاحظة (اختياري)'
-        : 'ID / رقم الحساب / البريد المطلوب شحنه';
       const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
+      renderProductVariants(extractProductVariants(prod), price);
+
+      orderAccountEl.required = !hasDynamic;
+      orderAccountEl.placeholder = hasDynamic ? 'مرجع إضافي أو ملاحظة (اختياري)' : 'ID / رقم الحساب / البريد المطلوب شحنه';
       const amtEl = document.getElementById('orderAmount');
-      amtEl.value = price !== '' ? Number(String(price).replace(',', '.')) : '';
-      amtEl.readOnly = price !== '' && Number(String(price).replace(',', '.')) > 0;
+      if (!selectedVariant) {
+        amtEl.value = price !== '' ? Number(String(price).replace(',', '.')) : '';
+        amtEl.readOnly = price !== '' && Number(String(price).replace(',', '.')) > 0;
+      }
       setMsg(orderMsg, '');
       orderModal.classList.add('open');
     };
@@ -1007,13 +1033,9 @@
       const method = topupMethodEl.value;
       const rawAmt = Number(topupAmountEl.value);
       const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
-      if (method === 'شام كاش') {
-        topupCalcValueEl.textContent = (amt * 0.995).toLocaleString('en-US', { maximumFractionDigits: 20 });
-      } else if (method === 'نقداً في المحل') {
-        topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 20 });
-      } else {
-        topupCalcValueEl.textContent = '0';
-      }
+      if (method === 'شام كاش') topupCalcValueEl.textContent = (amt * 0.995).toLocaleString('en-US', { maximumFractionDigits: 20 });
+      else if (method === 'نقداً في المحل') topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 20 });
+      else topupCalcValueEl.textContent = '0';
     }
 
     function syncTopupMethodUI() {
@@ -1022,10 +1044,8 @@
       const method = topupMethodEl.value;
       const isShamcash = method === 'شام كاش';
       const hasMethod = Boolean(method);
-
       shamcashSectionEl.classList.toggle('hidden', !(isShamcash && isVerified));
       unverifiedTopupNoteEl.classList.toggle('hidden', !(isShamcash && !isVerified));
-
       topupAmountWrapEl.classList.toggle('hidden', !hasMethod);
       topupAmountEl.required = hasMethod;
       if (!hasMethod) topupAmountEl.value = '';
@@ -1034,10 +1054,7 @@
 
     function openTopup() {
       const s = loadSession();
-      if (!s || !s.customer) {
-        setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err');
-        return;
-      }
+      if (!s || !s.customer) { setMsg(authMsg, 'سجل دخولك أولاً لإرسال دفعة شحن.', 'err'); return; }
       topupForm.reset();
       topupMethodEl.value = '';
       syncTopupMethodUI();
@@ -1046,21 +1063,14 @@
       topupModal.classList.add('open');
     }
 
-    backCatalogBtn.addEventListener('click', () => {
-      if (navPath.length) {
-        navPath.pop();
-        renderCatalog();
-      }
-    });
-
+    backCatalogBtn.addEventListener('click', () => { if (navPath.length) { navPath.pop(); renderCatalog(); } });
     topupMethodEl.addEventListener('change', () => { syncTopupMethodUI(); setMsg(topupMsg, ''); });
     topupAmountEl.addEventListener('input', updateTopupCalc);
 
     copyShamcashBtn.addEventListener('click', async () => {
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(SHAMCASH_CODE);
-        } else {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(SHAMCASH_CODE);
+        else {
           const tmp = document.createElement('textarea');
           tmp.value = SHAMCASH_CODE;
           document.body.appendChild(tmp);
@@ -1097,9 +1107,7 @@
     document.getElementById('settingsBtn').addEventListener('click', () => drawerBackdrop.classList.add('open'));
     document.getElementById('closeDrawerBtn').addEventListener('click', () => drawerBackdrop.classList.remove('open'));
     drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) drawerBackdrop.classList.remove('open'); });
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      applyTheme(document.body.classList.contains('light') ? 'dark' : 'light');
-    });
+    document.getElementById('themeToggle').addEventListener('click', () => applyTheme(document.body.classList.contains('light') ? 'dark' : 'light'));
 
     searchToggleBtn.addEventListener('click', () => {
       topSearchWrap.classList.toggle('open');
@@ -1113,11 +1121,8 @@
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       setMsg(authMsg, 'جاري التحقق...');
-      try {
-        await verifyAndRefresh(document.getElementById('loginPhone').value.trim(), document.getElementById('loginPassword').value, false);
-      } catch (err) {
-        setMsg(authMsg, 'خطأ: ' + err.message, 'err');
-      }
+      try { await verifyAndRefresh(document.getElementById('loginPhone').value.trim(), document.getElementById('loginPassword').value, false); }
+      catch (err) { setMsg(authMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
@@ -1129,17 +1134,12 @@
       setMsg(authMsg, 'جاري إنشاء الحساب...');
       try {
         const res = await postApi({ action: 'register_customer', name, phone, gmail, email: gmail, password });
-        if (!res || !res.ok) {
-          setMsg(authMsg, (res && res.error) || 'تعذر إنشاء الحساب.', 'err');
-          return;
-        }
+        if (!res || !res.ok) { setMsg(authMsg, (res && res.error) || 'تعذر إنشاء الحساب.', 'err'); return; }
         e.target.reset();
         setAuthMode('login');
         document.getElementById('loginPhone').value = phone;
         setMsg(authMsg, 'تم إنشاء الحساب، سجل دخولك الآن.', 'ok');
-      } catch (err) {
-        setMsg(authMsg, 'خطأ: ' + err.message, 'err');
-      }
+      } catch (err) { setMsg(authMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
     refreshBtn.addEventListener('click', async () => {
@@ -1159,25 +1159,21 @@
       e.preventDefault();
       const s = loadSession();
       if (!s || !s.customer) return;
-      const service = document.getElementById('orderService').value.trim();
+      const baseService = document.getElementById('orderService').value.trim();
+      const service = selectedVariant ? `${baseService} - ${selectedVariant.label}` : baseService;
       const rawAccount = orderAccountEl.value.trim();
       const amount = Number(document.getElementById('orderAmount').value);
-      if (!service || !Number.isFinite(amount) || amount <= 0) {
-        setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err');
-        return;
-      }
+      if (!service || !Number.isFinite(amount) || amount <= 0) { setMsg(orderMsg, 'أدخل بيانات الطلب بشكل صحيح.', 'err'); return; }
 
       const providerInfo = {};
       providerDynamicFields.querySelectorAll('[data-field-id]').forEach(el => {
         providerInfo[el.dataset.fieldId] = String(el.value || '').trim();
       });
+      if (selectedVariant) providerInfo.variant_id = selectedVariant.id;
 
       const firstDynamicVal = Object.values(providerInfo).find(v => v !== '') || '';
       const effectiveAccount = rawAccount || firstDynamicVal;
-      if (!effectiveAccount) {
-        setMsg(orderMsg, 'أدخل رقم الحساب أو الحقل المطلوب للطلب.', 'err');
-        return;
-      }
+      if (!effectiveAccount) { setMsg(orderMsg, 'أدخل رقم الحساب أو الحقل المطلوب للطلب.', 'err'); return; }
 
       setMsg(orderMsg, 'جاري إرسال الطلب...');
       try {
@@ -1193,12 +1189,10 @@
         if (selectedProviderProduct) {
           payload.provider_product_id = String(selectedProviderProduct.id);
           payload.provider_info = providerInfo;
+          if (selectedVariant) payload.variant = selectedVariant;
         }
         const res = await postApi(payload);
-        if (!res || !res.ok) {
-          setMsg(orderMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err');
-          return;
-        }
+        if (!res || !res.ok) { setMsg(orderMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err'); return; }
         const store = loadActivity();
         store.orders.unshift({
           phone: s.customer.phone,
@@ -1216,12 +1210,12 @@
         }
         orderForm.reset();
         buildProviderDynamicFields([]);
+        renderProductVariants([], '');
         orderAccountEl.required = true;
         selectedProviderProduct = null;
+        selectedVariant = null;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
-      } catch (err) {
-        setMsg(orderMsg, 'خطأ: ' + err.message, 'err');
-      }
+      } catch (err) { setMsg(orderMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
     topupForm.addEventListener('submit', async (e) => {
@@ -1235,10 +1229,7 @@
       if (!method) { setMsg(topupMsg, 'اختر نوع الشحن أولاً.', 'err'); return; }
       if (!Number.isFinite(amount) || amount <= 0) { setMsg(topupMsg, 'أدخل مبلغاً صحيحاً.', 'err'); return; }
       if (!ref) { setMsg(topupMsg, 'يرجى إدخال رقم العملية قبل الإرسال.', 'err'); return; }
-      if (method === 'شام كاش' && !isVerified) {
-        setMsg(topupMsg, 'الشحن عبر شام كاش متاح فقط للحسابات الموثقة.', 'err');
-        return;
-      }
+      if (method === 'شام كاش' && !isVerified) { setMsg(topupMsg, 'الشحن عبر شام كاش متاح فقط للحسابات الموثقة.', 'err'); return; }
       setMsg(topupMsg, 'جاري الإرسال...');
       try {
         const res = await postApi({
@@ -1250,10 +1241,7 @@
           method,
           ref
         });
-        if (!res || !res.ok) {
-          setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الدفعة.', 'err');
-          return;
-        }
+        if (!res || !res.ok) { setMsg(topupMsg, (res && res.error) || 'تعذر إرسال الدفعة.', 'err'); return; }
         const store = loadActivity();
         store.payments.unshift({
           phone: s.customer.phone,
@@ -1268,9 +1256,7 @@
         topupMethodEl.value = '';
         syncTopupMethodUI();
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
-      } catch (err) {
-        setMsg(topupMsg, 'خطأ: ' + err.message, 'err');
-      }
+      } catch (err) { setMsg(topupMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
     searchCat.addEventListener('input', renderCatalog);
