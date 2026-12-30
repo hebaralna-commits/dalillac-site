@@ -120,10 +120,10 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 11px 12px;
-      display: grid;
-      gap: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .calc-label { font-size: 12px; font-weight: 800; color: var(--muted); }
     .calc-value { font-size: 17px; font-weight: 900; color: var(--green); }
     body.light .calc-value { color: #15803d; }
 
@@ -382,7 +382,6 @@
         <div id="topupAmountWrap" class="hidden" style="display:grid; gap:10px;">
           <input id="topupAmount" type="number" min="1" step="any" placeholder="المبلغ المرسل لشحن الرصيد" />
           <div id="topupCalcBox" class="calc-box">
-            <div id="topupCalcLabel" class="calc-label">الناتج</div>
             <div id="topupCalcValue" class="calc-value">0</div>
           </div>
         </div>
@@ -447,7 +446,6 @@
     const topupMethodEl = document.getElementById('topupMethod');
     const topupAmountWrapEl = document.getElementById('topupAmountWrap');
     const topupAmountEl = document.getElementById('topupAmount');
-    const topupCalcLabelEl = document.getElementById('topupCalcLabel');
     const topupCalcValueEl = document.getElementById('topupCalcValue');
     const shamcashSectionEl = document.getElementById('shamcashSection');
     const unverifiedTopupNoteEl = document.getElementById('unverifiedTopupNote');
@@ -730,14 +728,11 @@
       const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
 
       if (method === 'شام كاش') {
-        const result = amt * 0.005;
-        topupCalcLabelEl.textContent = 'الناتج (مضروب بـ 0.5%)';
+        const result = amt * 0.995;
         topupCalcValueEl.textContent = result.toLocaleString('en-US', { maximumFractionDigits: 4 });
       } else if (method === 'نقداً في المحل') {
-        topupCalcLabelEl.textContent = 'الناتج (نفس قيمة الرقم)';
         topupCalcValueEl.textContent = amt.toLocaleString('en-US', { maximumFractionDigits: 4 });
       } else {
-        topupCalcLabelEl.textContent = 'الناتج';
         topupCalcValueEl.textContent = '0';
       }
     }
