@@ -368,7 +368,7 @@
       <form id="orderForm" class="auth-form">
         <input id="orderService" type="text" placeholder="اسم القسم أو الخدمة" required />
         <div id="providerVariantsWrap" class="field hidden">
-          <label>الفئات / الباقات المتاحة (اضغط لتغيير الفئة)</label>
+          <label>خيارات سيريتل المتاحة</label>
           <div id="providerVariantsGrid" class="variant-grid"></div>
         </div>
         <div id="providerDynamicFields" style="display:grid; gap:10px;"></div>
@@ -962,9 +962,10 @@
       orderAccountEl.placeholder = hasDynamic ? 'مرجع إضافي أو ملاحظة (اختياري)' : 'ID / رقم الحساب / البريد المطلوب شحنه';
       const price = prod.final_price ?? prod.provider_price ?? prod.price ?? '';
       const amtEl = document.getElementById('orderAmount');
-      if (price !== '' && Number.isFinite(Number(String(price).replace(',', '.')))) {
-        amtEl.value = Number(String(price).replace(',', '.'));
-        amtEl.readOnly = Number(String(price).replace(',', '.')) > 0;
+      const numPrice = Number(String(price).replace(',', '.'));
+      if (price !== '' && Number.isFinite(numPrice) && numPrice > 0) {
+        amtEl.value = numPrice;
+        amtEl.readOnly = true;
       } else {
         amtEl.value = '';
         amtEl.readOnly = false;
