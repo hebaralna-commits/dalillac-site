@@ -18,16 +18,16 @@
       --drawer-bg: #0d111a;
     }
     body.light {
-      --bg: #f3f4f6;
+      --bg: #ffffff;
       --surface: #ffffff;
       --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #475569;
+      --border: #eceef2;
+      --text: #1f2937;
+      --muted: #6b7280;
       --drawer-bg: #ffffff;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 72px; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; min-height: 100vh; display: flex; flex-direction: column; }
 
     .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 3px solid var(--red); padding: 10px 14px; }
     .topbar-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -46,7 +46,7 @@
     .search-bar-top { max-width: 960px; margin: 10px auto 0; display: none; }
     .search-bar-top.open { display: block; }
 
-    .wrap { max-width: 960px; width: 100%; margin: 16px auto 24px; padding: 0 12px; display: grid; gap: 14px; flex: 1; }
+    .wrap { max-width: 960px; width: 100%; margin: 16px auto 24px; padding: 0 12px; display: grid; gap: 14px; flex: 1; align-content: start; }
 
     .auth-shell { max-width: 480px; width: 100%; margin: 12px auto; background: linear-gradient(165deg, rgba(220, 38, 38, 0.16) 0%, var(--surface) 42%, var(--card) 100%); border: 1px solid var(--border); border-radius: 22px; padding: 22px 18px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); display: grid; gap: 14px; }
     .auth-form { display: grid; gap: 12px; }
@@ -137,11 +137,6 @@
     .contact-card strong { color: var(--green); direction: ltr; unicode-bidi: isolate; }
     body.light .contact-card strong { color: #15803d; }
 
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 45; background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; }
-    .bnav-btn { background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; cursor: pointer; padding: 4px; border-radius: 10px; }
-    .bnav-btn.active { color: #ffffff; background: var(--red); }
-    .bnav-btn span:first-child { font-size: 16px; }
-
     .calc-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; align-items: center; justify-content: center; }
     .calc-value { font-size: 17px; font-weight: 900; color: var(--green); }
     body.light .calc-value { color: #15803d; }
@@ -171,6 +166,26 @@
     .msg { font-size: 13px; color: var(--muted); }
     .msg.ok { color: var(--green); font-weight: 800; }
     .msg.err { color: #f87171; font-weight: 800; }
+    .home-view, .products-view { display: grid; gap: 14px; }
+    .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 780px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .home-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px 10px; color: var(--text); font-size: 15px; font-weight: 900; cursor: pointer; display: grid; justify-items: center; gap: 10px; }
+    .home-card:hover { border-color: var(--red); }
+    .home-card span { font-size: 30px; }
+    .account-list { display: grid; gap: 10px; font-size: 14px; color: var(--muted); }
+    .account-list strong { color: var(--text); overflow-wrap: anywhere; }
+    .transfer-tile { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border: 0; border-radius: 16px; cursor: pointer; text-align: right; color: #ffffff; background: linear-gradient(135deg, var(--red-dark), var(--red)); box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28); }
+    .transfer-icon { font-size: 28px; background: rgba(255,255,255,0.18); border-radius: 12px; padding: 6px 10px; }
+    .transfer-text { display: grid; gap: 2px; flex: 1; }
+    .transfer-text b { font-size: 18px; }
+    .transfer-text small { font-size: 12px; opacity: 0.85; }
+    .transfer-arrow { font-size: 28px; }
+    body.light .banner { background: #fff5f5; border-color: #fee2e2; }
+    body.light .banner h1 { color: var(--red-dark); }
+    body.light .home-card, body.light .tile-card { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07); }
+    body.light .auth-shell { box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08); }
+    body.light .topbar { border-bottom-width: 2px; }
+    .banner h1 { width: 100%; text-align: center; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -180,7 +195,6 @@
       <div class="right-group">
         <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">☰</button>
         <div class="brand-pill">DALILLAC</div>
-        <button id="bannerTopupBtn" class="brand-pill topup-pill" type="button">اشحن رصيدك الآن</button>
       </div>
       <div class="top-actions">
         <button id="searchToggleBtn" class="icon-btn hidden" type="button" aria-label="بحث" title="بحث">🔍</button>
@@ -249,44 +263,45 @@
     </section>
 
     <section id="storeSection" class="store-section hidden">
-      <div id="accountStrip" class="account-strip">
-        <div class="acc-meta">
-          <span>الاسم: <strong id="accName">—</strong></span>
-          <span>الهاتف: <strong id="accPhone">—</strong></span>
-          <span>Gmail: <strong id="accGmail">—</strong></span>
-        </div>
-        <div id="accountMsg" class="msg"></div>
-      </div>
-
+      <div id="homeView" class="home-view">
       <div class="banner">
         <div>
           <h1>أهلاً بك في DALILLAC STORE</h1>
         </div>
-        <button id="transferBtn" class="btn" type="button">تحويل وحدات</button>
+        <button id="transferBtn" class="transfer-tile" type="button">
+          <span class="transfer-icon">📲</span>
+          <span class="transfer-text"><b>تحويل وحدات</b><small>سيريتل و MTN</small></span>
+          <span class="transfer-arrow">›</span>
+        </button>
       </div>
 
+      <div id="accountMsg" class="msg"></div>
+      <div class="home-grid">
+        <button class="home-card" type="button" onclick="openAccountModal()"><span>👤</span>معلومات الحساب</button>
+        <button class="home-card" type="button" onclick="drawerAction('topup')"><span>💰</span>شحن رصيد</button>
+        <button class="home-card" type="button" onclick="goProducts()"><span>🏷️</span>المنتجات</button>
+        <button class="home-card" type="button" onclick="openRecordsModal('payments')"><span>💳</span>دفعاتي</button>
+        <button class="home-card" type="button" onclick="openRecordsModal('orders')"><span>🧾</span>طلباتي</button>
+        <button class="home-card" type="button" onclick="openContactModal()"><span>🎧</span>تواصل معنا</button>
+      </div>
+      </div>
+
+      <div id="productsView" class="products-view hidden">
       <div class="crumb-bar">
         <div id="crumbTrail" class="crumb-trail">
           <span class="crumb-pill" data-crumb="root">المنتجات</span>
         </div>
         <div class="crumb-actions">
-          <button id="backCatalogBtn" class="icon-btn hidden" type="button">← رجوع</button>
+          <button id="backCatalogBtn" class="icon-btn" type="button">← رجوع</button>
           <button id="syncProviderProductsBtn" class="icon-btn" type="button">تحديث</button>
         </div>
       </div>
 
       <div id="catalogMsg" class="msg"></div>
       <div id="catalogGrid" class="tile-grid"></div>
+      </div>
     </section>
   </main>
-
-  <nav id="bottomNav" class="bottom-nav hidden">
-    <button class="bnav-btn" type="button" onclick="goCatalogRoot()"><span>🏠</span><span>الرئيسية</span></button>
-    <button class="bnav-btn active" type="button" onclick="goCatalogRoot()"><span>🏷️</span><span>المنتجات</span></button>
-    <button class="bnav-btn" type="button" onclick="openRecordsModal('orders')"><span>🧾</span><span>طلباتي</span></button>
-    <button class="bnav-btn" type="button" onclick="openRecordsModal('payments')"><span>💳</span><span>دفعاتي</span></button>
-    <button class="bnav-btn" type="button" onclick="openContactModal()"><span>🎧</span><span>تواصل معنا</span></button>
-  </nav>
 
   <div id="drawerBackdrop" class="drawer-backdrop">
     <aside class="drawer">
@@ -477,6 +492,20 @@
     </div>
   </div>
 
+  <div id="accountModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="modal">
+      <h2 id="accountTitle">معلومات الحساب</h2>
+      <div class="account-list">
+        <span>الاسم: <strong id="accName">—</strong></span>
+        <span>الهاتف: <strong id="accPhone">—</strong></span>
+        <span>Gmail: <strong id="accGmail">—</strong></span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" onclick="document.getElementById('accountModal').classList.remove('open')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <div id="infoModal" class="modal-backdrop">
     <div class="modal">
       <h2 id="infoTitle"></h2>
@@ -491,7 +520,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
     const ACTIVITY_KEY = 'dalillac_customer_activity';
-    const THEME_KEY = 'dalillac_theme';
+    const THEME_KEY = 'dalillac_theme_v2';
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
@@ -516,7 +545,6 @@
     const topSearchWrap = document.getElementById('topSearchWrap');
     const searchToggleBtn = document.getElementById('searchToggleBtn');
     const refreshBtn = document.getElementById('refreshBtn');
-    const bottomNav = document.getElementById('bottomNav');
     const authSection = document.getElementById('authSection');
     const storeSection = document.getElementById('storeSection');
     const authMsg = document.getElementById('authMsg');
@@ -726,7 +754,6 @@
         parts.push(`<span class="crumb-pill" data-crumb="${idx}">${escapeHtml(seg)}</span>`);
       });
       crumbTrail.innerHTML = parts.join('');
-      backCatalogBtn.classList.toggle('hidden', navPath.length === 0);
     }
 
     crumbTrail.addEventListener('click', (e) => {
@@ -745,6 +772,20 @@
       navPath.push(name);
       renderCatalog();
     };
+
+    function showView(name) {
+      const isHome = name === 'home';
+      document.getElementById('homeView').classList.toggle('hidden', !isHome);
+      document.getElementById('productsView').classList.toggle('hidden', isHome);
+    }
+    function goHome() {
+      searchCat.value = '';
+      topSearchWrap.classList.remove('open');
+      showView('home');
+      window.scrollTo(0, 0);
+    }
+    function goProducts() { showView('products'); goCatalogRoot(); window.scrollTo(0, 0); }
+    function openAccountModal() { document.getElementById('accountModal').classList.add('open'); }
 
     function renderCatalog() {
       renderBreadcrumb();
@@ -886,11 +927,12 @@
 
     function renderAccount(customer) {
       if (!customer) {
+        goHome();
+        document.getElementById('accountModal').classList.remove('open');
         authSection.classList.remove('hidden');
         storeSection.classList.add('hidden');
         searchToggleBtn.classList.add('hidden');
         refreshBtn.classList.add('hidden');
-        bottomNav.classList.add('hidden');
         topSearchWrap.classList.remove('open');
         topBalance.textContent = '0 SYP';
         drawerBalance.textContent = '0 SYP';
@@ -900,7 +942,6 @@
       storeSection.classList.remove('hidden');
       searchToggleBtn.classList.remove('hidden');
       refreshBtn.classList.remove('hidden');
-      bottomNav.classList.remove('hidden');
       const isVerified = Boolean(customer.verified);
       document.getElementById('accName').innerHTML =
         `${escapeHtml(customer.name || '—')}${isVerified ? ' <span class="verified-badge">✓ موثق</span>' : ''}`;
@@ -1012,7 +1053,7 @@
 
     window.drawerAction = function(type) {
       drawerBackdrop.classList.remove('open');
-      if (type === 'products') { if (!loadSession()) return; goCatalogRoot(); }
+      if (type === 'products') { if (!loadSession()) return; goProducts(); }
       else if (type === 'orders') openRecordsModal('orders');
       else if (type === 'payments') openRecordsModal('payments');
       else if (type === 'topup') openTopup();
@@ -1194,7 +1235,7 @@
       topupModal.classList.add('open');
     }
 
-    backCatalogBtn.addEventListener('click', () => { if (navPath.length) { navPath.pop(); renderCatalog(); } });
+    backCatalogBtn.addEventListener('click', () => { if (navPath.length) { navPath.pop(); renderCatalog(); } else goHome(); });
     topupMethodEl.addEventListener('change', () => { syncTopupMethodUI(); setMsg(topupMsg, ''); });
     topupAmountEl.addEventListener('input', updateTopupCalc);
 
@@ -1240,7 +1281,7 @@
 
     searchToggleBtn.addEventListener('click', () => {
       topSearchWrap.classList.toggle('open');
-      if (topSearchWrap.classList.contains('open')) searchCat.focus();
+      if (topSearchWrap.classList.contains('open')) { showView('products'); renderCatalog(); searchCat.focus(); }
     });
 
     syncProviderProductsBtn.addEventListener('click', () => loadProviderProducts(false));
@@ -1279,7 +1320,6 @@
       catch (err) { setMsg(accountMsg, 'خطأ: ' + err.message, 'err'); }
     });
 
-    document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
 
     // ===== تحويل وحدات =====
     const transferModal = document.getElementById('transferModal');
@@ -1488,7 +1528,7 @@
     });
 
     searchCat.addEventListener('input', renderCatalog);
-    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
     (async () => {
       const s = loadSession();
