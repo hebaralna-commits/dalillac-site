@@ -1079,6 +1079,27 @@
 
     wholesaleBalanceEl.addEventListener('input', updateWholesalePrice);
 
+    // مصدر واحد للفئات: تستخدمه نافذة الطلب ونافذة تحويل الوحدات
+    function getProductTiers(prod) {
+      const infoList = parseInfoList(prod);
+      const selectField = infoList.find(f => String(f?.type || '').toLowerCase() === 'select' || f?.options) || null;
+      const qtyField = infoList.find(f => String(f?.fieldId || '').toLowerCase() === 'quantity') || null;
+      const parsedOpts = parseOptionsField(selectField?.options);
+      const tiers = new Map();
+
+      if (parsedOpts.length) {
+        parsedOpts.forEach(o => { if (!tiers.has(o.value)) tiers.set(o.value, o.label); });
+      } else if (qtyField && isUnitTierProduct(prod)) {
+        DEFAULT_TIERS.forEach(t => tiers.set(String(t), String(t)));
+      } else if (qtyField) {
+        const minQ = String(qtyField.min || '1');
+        tiers.set(minQ, minQ);
+      } else {
+        tiers.set('1', prod.name || 'الباقة');
+      }
+      return tiers;
+    }
+
     window.openOrderForProviderProduct = function(productId) {
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
@@ -1122,24 +1143,7 @@
       if (textField?.max) orderNumberEl.maxLength = Number(textField.max);
       else orderNumberEl.removeAttribute('maxlength');
 
-      const parsedOpts = parseOptionsField(selectField?.options);
-      const uniqueTiers = new Map();
-
-      if (parsedOpts.length) {
-        parsedOpts.forEach(o => {
-          if (!uniqueTiers.has(o.value)) uniqueTiers.set(o.value, o.label);
-        });
-      } else if (activeHasQuantity && isUnitTierProduct(prod)) {
-        DEFAULT_TIERS.forEach(t => {
-          const k = String(t);
-          if (!uniqueTiers.has(k)) uniqueTiers.set(k, k);
-        });
-      } else if (activeHasQuantity) {
-        const minQ = String(qtyField?.min || '1');
-        uniqueTiers.set(minQ, minQ);
-      } else {
-        uniqueTiers.set('1', prod.name || 'الباقة');
-      }
+      const uniqueTiers = getProductTiers(prod);
 
       orderTierSelect.innerHTML = '';
       uniqueTiers.forEach((label, val) => {
@@ -1309,7 +1313,8 @@
       const opt = transferOptions[Number(transferTier.value)];
       if (!opt) return;
       const rate = getUnitRate(opt.prod);
-      const total = rate === null ? null : Number((rate * (opt.tier ?? 1)).toFixed(3));
+      const qty = opt.hasQty ? parseDecimal(opt.tier) : 1;
+      const total = rate === null ? null : Number((rate * (qty > 0 ? qty : 1)).toFixed(3));
       document.getElementById('transferName').textContent = opt.label;
       document.getElementById('transferTotal').textContent = total === null ? '—' : formatPrice(total);
     }
@@ -1328,8 +1333,10 @@
       const label = network === 'mtn' ? 'MTN' : 'سيريتل';
       if (num.length < 10) { setMsg(transferInfo, `${label}: أكمل الرقم (10 خانات).`); return; }
       unitProducts(network).forEach(prod => {
-        (hasQuantityField(prod) ? DEFAULT_TIERS : [null]).forEach(tier => {
-          transferOptions.push({ prod, tier, label: tier === null ? (prod.name || 'باقة') : `${tier} وحدات ${label}` });
+        const hasQty = hasQuantityField(prod);
+        getProductTiers(prod).forEach((text, tier) => {
+          const plain = hasQty && text === tier;
+          transferOptions.push({ prod, tier, hasQty, label: plain ? `${tier} وحدات ${label}` : (text || prod.name || 'باقة') });
         });
       });
       if (!transferOptions.length) { setMsg(transferInfo, `لا توجد فئات ${label} متاحة حالياً.`, 'err'); return; }
@@ -1347,7 +1354,7 @@
       transferModal.classList.remove('open');
       openOrderForProviderProduct(opt.prod.id);
       orderNumberEl.value = num;
-      if (opt.tier !== null) orderTierSelect.value = String(opt.tier);
+      orderTierSelect.value = opt.tier;
       updateOrderPriceFromTier();
       orderForm.requestSubmit();
     });
