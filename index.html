@@ -540,10 +540,6 @@
 
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
     const TIER_PRICE_OVERRIDES = {};
-    const SYRIATEL_WHOLESALE_MARKUP = 1.048;
-    // أسعار الفواتير: السعر = الرصيد × المعامل
-    const BILL_RATE_WHOLESALE = 1.02;   // جملة الفواتير (+2%)
-    const BILL_RATE_RETAIL = 1.025;     // الفواتير العادية (+2.5%)
 
     const catalogGrid = document.getElementById('catalogGrid');
     const catalogMsg = document.getElementById('catalogMsg');
@@ -1132,8 +1128,8 @@
 
     function updateWholesalePrice() {
       const bal = parseDecimal(wholesaleBalanceEl.value);
-      const rate = getUnitRate(selectedProviderProduct) || SYRIATEL_WHOLESALE_MARKUP;
-      if (Number.isFinite(bal) && bal > 0) {
+      const rate = getUnitRate(selectedProviderProduct);
+      if (rate !== null && Number.isFinite(bal) && bal > 0) {
         orderAmountEl.value = Number((bal * rate).toFixed(4));
       } else {
         orderAmountEl.value = '';
@@ -1177,15 +1173,19 @@
       const isSyriatel = ['سيريتل', 'سيرياتيل', 'syriatel'].some(w => t.includes(normalizeArabic(w)));
       if (!isMtn && !isSyriatel) return null;
       if (t.includes(normalizeArabic('جملة'))) {
-        return isMtn ? { rate: BILL_RATE_WHOLESALE, needsCode: true } : null;
+        return isMtn ? { needsCode: true } : null;
       }
-      return { rate: BILL_RATE_RETAIL, needsCode: false };
+      return { needsCode: false };
     }
-    function billTotal(balance) { return Number((balance * billConfig.rate).toFixed(3)); }
+    // السعر = الرصيد × سعر المنتج القادم من السيرفر (بدون أي نسبة ثابتة في الصفحة)
+    function billTotal(balance) {
+      const rate = getUnitRate(selectedProviderProduct);
+      return rate === null ? null : Number((balance * rate).toFixed(4));
+    }
     billBalanceEl.addEventListener('input', () => {
       if (!billConfig) return;
       const bal = parseDecimal(billBalanceEl.value);
-      orderAmountEl.value = bal > 0 ? billTotal(bal) : '';
+      orderAmountEl.value = bal > 0 ? (billTotal(bal) ?? '') : '';
     });
 
     window.openOrderForProviderProduct = function(productId) {
@@ -1499,6 +1499,7 @@
           return;
         }
         amount = billTotal(bal);
+        if (amount === null) { setMsg(orderMsg, 'لا يوجد سعر لهذا المنتج حالياً.', 'err'); return; }
         numberVal = billConfig.needsCode ? `${code} - ${num}` : num;
         tierVal = String(bal);
         providerInfo = { [activeFieldId]: num, quantity: bal };
@@ -1507,7 +1508,8 @@
         const codeVal = wholesaleCodeEl.value.trim();
         const cityVal = wholesaleCityEl.value.trim();
         const balanceVal = parseDecimal(wholesaleBalanceEl.value);
-        const rate = getUnitRate(selectedProviderProduct) || SYRIATEL_WHOLESALE_MARKUP;
+        const rate = getUnitRate(selectedProviderProduct);
+        if (rate === null) { setMsg(orderMsg, 'لا يوجد سعر لهذا المنتج حالياً.', 'err'); return; }
         if (!codeVal || !cityVal || !Number.isFinite(balanceVal) || balanceVal <= 0) {
           setMsg(orderMsg, 'أدخل رقم الكود واختر المحافظة وأدخل الرصيد بشكل صحيح.', 'err');
           return;
