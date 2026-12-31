@@ -186,10 +186,6 @@
     body.light .auth-shell { box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08); }
     body.light .topbar { border-bottom-width: 2px; }
     .banner h1 { width: 100%; text-align: center; }
-    .lock-screen { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .lock-box { width: 100%; max-width: 300px; display: grid; gap: 14px; text-align: center; }
-    .lock-box h2 { margin: 0; font-size: 19px; }
-    .lock-box input { text-align: center; font-size: 30px; letter-spacing: 14px; direction: ltr; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -430,6 +426,21 @@
           </div>
         </div>
 
+        <div id="billFields" class="extra-fields-grid hidden">
+          <div id="billCodeField" class="field">
+            <label for="billCode">رقم الكود *</label>
+            <input id="billCode" type="text" placeholder="أدخل رقم الكود" />
+          </div>
+          <div class="field">
+            <label for="billNumber">الرقم *</label>
+            <input id="billNumber" type="tel" inputmode="numeric" placeholder="الرقم" />
+          </div>
+          <div class="field">
+            <label for="billBalance">الرصيد *</label>
+            <input id="billBalance" type="number" min="1" step="any" placeholder="أدخل الرصيد" />
+          </div>
+        </div>
+
         <div class="field">
           <label id="orderAmountLabel" for="orderAmount">سعر الفئة *</label>
           <input id="orderAmount" type="number" min="0.00000001" step="any" placeholder="سعر الفئة" required />
@@ -520,30 +531,19 @@
     </div>
   </div>
 
-  <div id="lockScreen" class="lock-screen hidden">
-    <div class="lock-box">
-      <div style="font-size:40px;">🔒</div>
-      <h2 id="lockTitle"></h2>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
-      <div id="lockMsg" class="msg"></div>
-      <button id="forgotPinBtn" class="link-btn" type="button">نسيت الرمز؟ تسجيل الخروج</button>
-    </div>
-  </div>
-
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
     const ACTIVITY_KEY = 'dalillac_customer_activity';
     const THEME_KEY = 'dalillac_theme_v2';
-    const PIN_KEY = 'dalillac_pin';
-    let unlocked = false;
-    let newPin = '';
-    let wrongTries = 0;
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
     const TIER_PRICE_OVERRIDES = {};
     const SYRIATEL_WHOLESALE_MARKUP = 1.048;
+    // أسعار الفواتير: السعر = الرصيد × المعامل
+    const BILL_RATE_WHOLESALE = 1.02;   // جملة الفواتير (+2%)
+    const BILL_RATE_RETAIL = 1.025;     // الفواتير العادية (+2.5%)
 
     const catalogGrid = document.getElementById('catalogGrid');
     const catalogMsg = document.getElementById('catalogMsg');
@@ -629,7 +629,6 @@
       } catch { return null; }
     }
     function clearSession() {
-      try { localStorage.removeItem(PIN_KEY); } catch {}
       try { localStorage.removeItem(SESSION_KEY); } catch {}
       try { sessionStorage.removeItem(SESSION_KEY); } catch {}
     }
@@ -946,8 +945,6 @@
 
     function renderAccount(customer) {
       if (!customer) {
-        unlocked = false;
-        document.getElementById('lockScreen').classList.add('hidden');
         goHome();
         document.getElementById('accountModal').classList.remove('open');
         authSection.classList.remove('hidden');
@@ -961,7 +958,6 @@
       }
       authSection.classList.add('hidden');
       storeSection.classList.remove('hidden');
-      if (!unlocked) showLock();
       searchToggleBtn.classList.remove('hidden');
       refreshBtn.classList.remove('hidden');
       const isVerified = Boolean(customer.verified);
@@ -1168,17 +1164,62 @@
       return tiers;
     }
 
+    // ===== الفواتير =====
+    let billConfig = null;
+    const billCodeEl = document.getElementById('billCode');
+    const billNumberEl = document.getElementById('billNumber');
+    const billBalanceEl = document.getElementById('billBalance');
+
+    function getBillConfig(prod) {
+      const t = normalizeArabic(`${prod.name || ''} ${prod.fullPath || ''}`);
+      if (!t.includes('فواتير') && !t.includes(normalizeArabic('فاتورة'))) return null;
+      const isMtn = t.includes('mtn') || t.includes(normalizeArabic('ام تي ان'));
+      const isSyriatel = ['سيريتل', 'سيرياتيل', 'syriatel'].some(w => t.includes(normalizeArabic(w)));
+      if (!isMtn && !isSyriatel) return null;
+      if (t.includes(normalizeArabic('جملة'))) {
+        return isMtn ? { rate: BILL_RATE_WHOLESALE, needsCode: true } : null;
+      }
+      return { rate: BILL_RATE_RETAIL, needsCode: false };
+    }
+    function billTotal(balance) { return Number((balance * billConfig.rate).toFixed(3)); }
+    billBalanceEl.addEventListener('input', () => {
+      if (!billConfig) return;
+      const bal = parseDecimal(billBalanceEl.value);
+      orderAmountEl.value = bal > 0 ? billTotal(bal) : '';
+    });
+
     window.openOrderForProviderProduct = function(productId) {
       if (!loadSession()) return;
       const prod = providerProductsCache.find(p => String(p.id) === String(productId));
       if (!prod) return;
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
-      isSyriatelWholesaleMode = isSyriatelWholesaleProduct(prod);
+      billConfig = getBillConfig(prod);
+      isSyriatelWholesaleMode = !billConfig && isSyriatelWholesaleProduct(prod);
+      document.getElementById('billFields').classList.toggle('hidden', !billConfig);
+      billNumberEl.required = billBalanceEl.required = Boolean(billConfig);
+      billCodeEl.required = Boolean(billConfig && billConfig.needsCode);
 
       standardOrderFields.classList.toggle('hidden', isSyriatelWholesaleMode);
       syriatelWholesaleFields.classList.toggle('hidden', !isSyriatelWholesaleMode);
       setOrderFieldsRequired(isSyriatelWholesaleMode);
+
+      if (billConfig) {
+        standardOrderFields.classList.add('hidden');
+        orderNumberEl.required = orderTierSelect.required = false;
+        document.getElementById('billCodeField').classList.toggle('hidden', !billConfig.needsCode);
+        billCodeEl.value = billNumberEl.value = billBalanceEl.value = orderAmountEl.value = '';
+        orderAmountEl.readOnly = true;
+        orderAmountLabelEl.textContent = 'السعر الإجمالي *';
+        const fields = parseInfoList(prod);
+        const numField = fields.find(f => String(f?.type || '').toLowerCase() === 'text' && !/code|quantity/i.test(f?.fieldId || ''));
+        activeFieldId = String(numField?.fieldId || numField?.name || 'number');
+        activeTierFieldId = 'quantity';
+        activeHasQuantity = true;
+        setMsg(orderMsg, '');
+        orderModal.classList.add('open');
+        return;
+      }
 
       if (isSyriatelWholesaleMode) {
         orderAmountLabelEl.textContent = 'السعر *';
@@ -1449,7 +1490,20 @@
       let amount = Number(orderAmountEl.value);
       let providerInfo = {};
 
-      if (isSyriatelWholesaleMode) {
+      if (billConfig) {
+        const code = billCodeEl.value.trim();
+        const num = billNumberEl.value.trim();
+        const bal = parseDecimal(billBalanceEl.value);
+        if (!num || !(bal > 0) || (billConfig.needsCode && !code)) {
+          setMsg(orderMsg, 'أدخل كل الحقول بشكل صحيح.', 'err');
+          return;
+        }
+        amount = billTotal(bal);
+        numberVal = billConfig.needsCode ? `${code} - ${num}` : num;
+        tierVal = String(bal);
+        providerInfo = { [activeFieldId]: num, quantity: bal };
+        if (billConfig.needsCode) providerInfo.code = code;
+      } else if (isSyriatelWholesaleMode) {
         const codeVal = wholesaleCodeEl.value.trim();
         const cityVal = wholesaleCityEl.value.trim();
         const balanceVal = parseDecimal(wholesaleBalanceEl.value);
@@ -1507,6 +1561,7 @@
           renderAccount(s.customer);
         }
         orderForm.reset();
+        billConfig = null;
         selectedProviderProduct = null;
         isSyriatelWholesaleMode = false;
         setMsg(orderMsg, 'تم إرسال طلب الخدمة، يمكنك متابعته في طلباتي.', 'ok');
@@ -1552,62 +1607,6 @@
         syncTopupMethodUI();
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) { setMsg(topupMsg, 'خطأ: ' + err.message, 'err'); }
-    });
-
-    // ===== قفل برمز من 4 أرقام =====
-    const lockScreen = document.getElementById('lockScreen');
-    const pinInput = document.getElementById('pinInput');
-    const lockMsg = document.getElementById('lockMsg');
-
-    function showLock() {
-      if (!lockScreen.classList.contains('hidden')) return;
-      newPin = '';
-      pinInput.value = '';
-      setMsg(lockMsg, '');
-      document.getElementById('lockTitle').textContent = localStorage.getItem(PIN_KEY) ? 'أدخل رمز القفل' : 'اختر رمزاً من 4 أرقام';
-      lockScreen.classList.remove('hidden');
-      if (document.activeElement) document.activeElement.blur();
-      pinInput.focus();
-    }
-    function unlock() {
-      unlocked = true;
-      wrongTries = 0;
-      lockScreen.classList.add('hidden');
-      pinInput.blur();
-    }
-    function logoutFromLock() {
-      clearSession();
-      renderAccount(null);
-      setAuthMode('login');
-      setMsg(authMsg, 'سجّل الدخول بكلمة المرور، ثم اختر رمزاً جديداً.');
-    }
-    pinInput.addEventListener('input', () => {
-      pinInput.value = pinInput.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
-      const pin = pinInput.value;
-      if (pin.length < 4) return;
-      pinInput.value = '';
-      const saved = localStorage.getItem(PIN_KEY);
-      if (saved) {
-        if (pin === saved) return unlock();
-        if (++wrongTries >= 5) { wrongTries = 0; return logoutFromLock(); }
-        setMsg(lockMsg, `رمز خاطئ، بقي ${5 - wrongTries} محاولات.`, 'err');
-      } else if (!newPin) {
-        newPin = pin;
-        document.getElementById('lockTitle').textContent = 'أعد إدخال الرمز للتأكيد';
-        setMsg(lockMsg, '');
-      } else if (pin === newPin) {
-        localStorage.setItem(PIN_KEY, pin);
-        unlock();
-      } else {
-        newPin = '';
-        document.getElementById('lockTitle').textContent = 'اختر رمزاً من 4 أرقام';
-        setMsg(lockMsg, 'الرمزان غير متطابقين، حاول من جديد.', 'err');
-      }
-    });
-    document.getElementById('forgotPinBtn').addEventListener('click', logoutFromLock);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && loadSession()) { unlocked = false; showLock(); }
-      else if (!lockScreen.classList.contains('hidden')) pinInput.focus();
     });
 
     // ===== زر الرجوع في الموبايل =====
