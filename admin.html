@@ -443,7 +443,7 @@
       localStorage.setItem(STORAGE_KEY_TOKEN, getToken());
       setStatus(connStatusEl, 'جاري المزامنة...');
       try {
-        const data = await apiGet('bootstrap');
+        const data = await apiPost({ action: 'bootstrap' });
         if (!data || !data.ok) {
           setStatus(connStatusEl, (data && data.error) || 'فشلت المزامنة', 'err');
           return;
