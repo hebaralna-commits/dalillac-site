@@ -31,6 +31,12 @@
 
     .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 3px solid var(--red); padding: 10px 14px; }
     .topbar-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .topup-pill { direction: rtl; border: 0; cursor: pointer; font-size: 13px; letter-spacing: 0; }
+    .topbar-inner { flex-wrap: wrap; }
+    .transfer-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: grid; gap: 8px; font-size: 16px; }
+    .transfer-card b { color: var(--green); }
+    .transfer-send { width: 100%; background: var(--red); color: #fff; font-size: 18px; }
+    .tier-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 45vh; overflow-y: auto; }
     .right-group { display: flex; align-items: center; gap: 8px; }
     .brand-pill { direction: ltr; unicode-bidi: isolate; background: var(--red); color: #ffffff; border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 15px; letter-spacing: 0.7px; white-space: nowrap; }
     .top-actions { display: flex; align-items: center; gap: 8px; }
@@ -174,6 +180,7 @@
       <div class="right-group">
         <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">☰</button>
         <div class="brand-pill">DALILLAC</div>
+        <button id="bannerTopupBtn" class="brand-pill topup-pill" type="button">اشحن رصيدك الآن</button>
       </div>
       <div class="top-actions">
         <button id="searchToggleBtn" class="icon-btn hidden" type="button" aria-label="بحث" title="بحث">🔍</button>
@@ -255,7 +262,7 @@
         <div>
           <h1>أهلاً بك في DALILLAC STORE</h1>
         </div>
-        <button id="bannerTopupBtn" class="btn" type="button">اشحن رصيدك الآن</button>
+        <button id="transferBtn" class="btn" type="button">تحويل وحدات</button>
       </div>
 
       <div class="crumb-bar">
@@ -332,6 +339,23 @@
       <div id="recordsList" class="records-list"></div>
       <div class="modal-actions">
         <button id="closeRecordsBtn" class="btn ghost" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="transferModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="transferTitle">
+    <div class="modal">
+      <h2 id="transferTitle">تحويل وحدات</h2>
+      <div class="auth-form">
+        <input id="transferNumber" type="tel" inputmode="numeric" maxlength="10" placeholder="أدخل الرقم" />
+        <div id="transferInfo" class="msg"></div>
+        <select id="transferTier" class="hidden"></select>
+        <div id="transferSummary" class="transfer-card hidden">
+          <strong id="transferName"></strong>
+          <span>الإجمالي: <b id="transferTotal"></b> ل.س</span>
+        </div>
+        <button id="transferSendBtn" class="btn transfer-send hidden" type="button">شحن</button>
+        <div class="modal-actions"><button id="closeTransferBtn" class="btn" type="button">إلغاء</button></div>
       </div>
     </div>
   </div>
@@ -1252,6 +1276,90 @@
     });
 
     document.getElementById('bannerTopupBtn').addEventListener('click', openTopup);
+
+    // ===== تحويل وحدات =====
+    const transferModal = document.getElementById('transferModal');
+    const transferNumber = document.getElementById('transferNumber');
+    const transferInfo = document.getElementById('transferInfo');
+    const transferTier = document.getElementById('transferTier');
+    const transferSendBtn = document.getElementById('transferSendBtn');
+    let transferOptions = [];
+    function detectNetwork(num) {
+      if (/^09[389]/.test(num)) return 'syriatel';
+      if (/^09[456]/.test(num)) return 'mtn';
+      return null;
+    }
+
+    function unitProducts(network) {
+      const has = (t, words) => words.some(w => t.includes(normalizeArabic(w)));
+      return providerProductsCache.filter(p => {
+        const t = normalizeArabic(`${p.name || ''} ${p.fullPath || ''}`);
+        return p.is_available !== false
+          && has(t, network === 'mtn' ? ['mtn', 'ام تي ان'] : ['سيريتل', 'سيرياتيل', 'syriatel'])
+          && has(t, ['وحدات'])
+          && !has(t, ['جملة', 'فاتورة', 'كاش']);
+      });
+    }
+
+    function showTransferParts(show) {
+      ['transferTier', 'transferSummary', 'transferSendBtn'].forEach(id => document.getElementById(id).classList.toggle('hidden', !show));
+    }
+
+    function updateTransferSummary() {
+      const opt = transferOptions[Number(transferTier.value)];
+      if (!opt) return;
+      const rate = getUnitRate(opt.prod);
+      const total = rate === null ? null : Number((rate * (opt.tier ?? 1)).toFixed(3));
+      document.getElementById('transferName').textContent = opt.label;
+      document.getElementById('transferTotal').textContent = total === null ? '—' : formatPrice(total);
+    }
+
+    function renderTransferTiers() {
+      const num = transferNumber.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+      transferNumber.value = num;
+      transferOptions = [];
+      transferTier.innerHTML = '';
+      showTransferParts(false);
+      const network = detectNetwork(num);
+      if (!network) {
+        setMsg(transferInfo, num.length >= 3 ? 'الرقم غير معروف، تأكد منه.' : 'أدخل رقم الهاتف لاختيار الشبكة تلقائياً.', num.length >= 3 ? 'err' : '');
+        return;
+      }
+      const label = network === 'mtn' ? 'MTN' : 'سيريتل';
+      if (num.length < 10) { setMsg(transferInfo, `${label}: أكمل الرقم (10 خانات).`); return; }
+      unitProducts(network).forEach(prod => {
+        (hasQuantityField(prod) ? DEFAULT_TIERS : [null]).forEach(tier => {
+          transferOptions.push({ prod, tier, label: tier === null ? (prod.name || 'باقة') : `${tier} وحدات ${label}` });
+        });
+      });
+      if (!transferOptions.length) { setMsg(transferInfo, `لا توجد فئات ${label} متاحة حالياً.`, 'err'); return; }
+      setMsg(transferInfo, `الشبكة: ${label}`, 'ok');
+      transferOptions.forEach((opt, i) => transferTier.add(new Option(opt.label, String(i))));
+      showTransferParts(true);
+      updateTransferSummary();
+    }
+
+    transferTier.addEventListener('change', updateTransferSummary);
+    transferSendBtn.addEventListener('click', () => {
+      const opt = transferOptions[Number(transferTier.value)];
+      const num = transferNumber.value;
+      if (!opt) return;
+      transferModal.classList.remove('open');
+      openOrderForProviderProduct(opt.prod.id);
+      orderNumberEl.value = num;
+      if (opt.tier !== null) orderTierSelect.value = String(opt.tier);
+      updateOrderPriceFromTier();
+      orderForm.requestSubmit();
+    });
+
+    transferNumber.addEventListener('input', renderTransferTiers);
+    document.getElementById('transferBtn').addEventListener('click', async () => {
+      transferNumber.value = '';
+      renderTransferTiers();
+      transferModal.classList.add('open');
+      if (!providerProductsCache.length) await loadProviderProducts(true);
+    });
+    document.getElementById('closeTransferBtn').addEventListener('click', () => transferModal.classList.remove('open'));
     document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
     document.getElementById('cancelOrderBtn').addEventListener('click', () => orderModal.classList.remove('open'));
     document.getElementById('closeInfoBtn').addEventListener('click', () => infoModal.classList.remove('open'));
