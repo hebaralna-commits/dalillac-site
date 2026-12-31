@@ -1281,6 +1281,7 @@
           kind: 'order',
           phone: s.customer.phone,
           name: s.customer.name,
+          password: s.password,
           amount,
           method: isSyriatelWholesaleMode ? `${numberVal} - ${providerInfo.city}` : numberVal,
           ref: activeHasQuantity ? `${service} (${tierVal})` : service
