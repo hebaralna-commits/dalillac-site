@@ -186,6 +186,10 @@
     body.light .auth-shell { box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08); }
     body.light .topbar { border-bottom-width: 2px; }
     .banner h1 { width: 100%; text-align: center; }
+    .lock-screen { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .lock-box { width: 100%; max-width: 300px; display: grid; gap: 14px; text-align: center; }
+    .lock-box h2 { margin: 0; font-size: 19px; }
+    .lock-box input { text-align: center; font-size: 30px; letter-spacing: 14px; direction: ltr; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -516,11 +520,25 @@
     </div>
   </div>
 
+  <div id="lockScreen" class="lock-screen hidden">
+    <div class="lock-box">
+      <div style="font-size:40px;">🔒</div>
+      <h2 id="lockTitle"></h2>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
+      <div id="lockMsg" class="msg"></div>
+      <button id="forgotPinBtn" class="link-btn" type="button">نسيت الرمز؟ تسجيل الخروج</button>
+    </div>
+  </div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5qmHViE4rwuICH7q4oilY-wyC3uyUcIBsGX0jY1tIBCB90BXtP9W_sOFCepqCuh_lXw/exec';
     const SESSION_KEY = 'dalillac_customer_session';
     const ACTIVITY_KEY = 'dalillac_customer_activity';
     const THEME_KEY = 'dalillac_theme_v2';
+    const PIN_KEY = 'dalillac_pin';
+    let unlocked = false;
+    let newPin = '';
+    let wrongTries = 0;
     const SHAMCASH_CODE = '2b160028cfdbb7e5947e36daa84415ab';
 
     const DEFAULT_TIERS = [1.92, 2.88, 3.84, 4.8, 5.76, 9.61, 20.19, 23.07, 24.03, 25.96];
@@ -611,6 +629,7 @@
       } catch { return null; }
     }
     function clearSession() {
+      try { localStorage.removeItem(PIN_KEY); } catch {}
       try { localStorage.removeItem(SESSION_KEY); } catch {}
       try { sessionStorage.removeItem(SESSION_KEY); } catch {}
     }
@@ -927,6 +946,8 @@
 
     function renderAccount(customer) {
       if (!customer) {
+        unlocked = false;
+        document.getElementById('lockScreen').classList.add('hidden');
         goHome();
         document.getElementById('accountModal').classList.remove('open');
         authSection.classList.remove('hidden');
@@ -940,6 +961,7 @@
       }
       authSection.classList.add('hidden');
       storeSection.classList.remove('hidden');
+      if (!unlocked) showLock();
       searchToggleBtn.classList.remove('hidden');
       refreshBtn.classList.remove('hidden');
       const isVerified = Boolean(customer.verified);
@@ -956,6 +978,11 @@
     async function verifyAndRefresh(phone, password, silent = false) {
       const data = await postApi({ action: 'customer_login', phone: String(phone || '').trim(), password: String(password || '') });
       if (!data || !data.ok || !data.customer) {
+        if (loadSession()) {
+          // مستخدم مسجّل مسبقاً: لا نخرجه بسبب فشل التحديث
+          setMsg(accountMsg, (data && data.error) || 'تعذر تحديث بيانات الحساب.', 'err');
+          return false;
+        }
         clearSession();
         renderAccount(null);
         if (!silent) setMsg(authMsg, (data && data.error) || 'بيانات الدخول غير صحيحة.', 'err');
@@ -1526,6 +1553,93 @@
         setMsg(topupMsg, 'تم إرسال دفعة الشحن، يمكنك متابعتها في دفعاتي.', 'ok');
       } catch (err) { setMsg(topupMsg, 'خطأ: ' + err.message, 'err'); }
     });
+
+    // ===== قفل برمز من 4 أرقام =====
+    const lockScreen = document.getElementById('lockScreen');
+    const pinInput = document.getElementById('pinInput');
+    const lockMsg = document.getElementById('lockMsg');
+
+    function showLock() {
+      if (!lockScreen.classList.contains('hidden')) return;
+      newPin = '';
+      pinInput.value = '';
+      setMsg(lockMsg, '');
+      document.getElementById('lockTitle').textContent = localStorage.getItem(PIN_KEY) ? 'أدخل رمز القفل' : 'اختر رمزاً من 4 أرقام';
+      lockScreen.classList.remove('hidden');
+      if (document.activeElement) document.activeElement.blur();
+      pinInput.focus();
+    }
+    function unlock() {
+      unlocked = true;
+      wrongTries = 0;
+      lockScreen.classList.add('hidden');
+      pinInput.blur();
+    }
+    function logoutFromLock() {
+      clearSession();
+      renderAccount(null);
+      setAuthMode('login');
+      setMsg(authMsg, 'سجّل الدخول بكلمة المرور، ثم اختر رمزاً جديداً.');
+    }
+    pinInput.addEventListener('input', () => {
+      pinInput.value = pinInput.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+      const pin = pinInput.value;
+      if (pin.length < 4) return;
+      pinInput.value = '';
+      const saved = localStorage.getItem(PIN_KEY);
+      if (saved) {
+        if (pin === saved) return unlock();
+        if (++wrongTries >= 5) { wrongTries = 0; return logoutFromLock(); }
+        setMsg(lockMsg, `رمز خاطئ، بقي ${5 - wrongTries} محاولات.`, 'err');
+      } else if (!newPin) {
+        newPin = pin;
+        document.getElementById('lockTitle').textContent = 'أعد إدخال الرمز للتأكيد';
+        setMsg(lockMsg, '');
+      } else if (pin === newPin) {
+        localStorage.setItem(PIN_KEY, pin);
+        unlock();
+      } else {
+        newPin = '';
+        document.getElementById('lockTitle').textContent = 'اختر رمزاً من 4 أرقام';
+        setMsg(lockMsg, 'الرمزان غير متطابقين، حاول من جديد.', 'err');
+      }
+    });
+    document.getElementById('forgotPinBtn').addEventListener('click', logoutFromLock);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && loadSession()) { unlocked = false; showLock(); }
+      else if (!lockScreen.classList.contains('hidden')) pinInput.focus();
+    });
+
+    // ===== زر الرجوع في الموبايل =====
+    let historyDepth = (history.state && history.state.d) || 0;
+    let ignorePop = false;
+    const openLayers = () => document.querySelectorAll('.modal-backdrop.open, .drawer-backdrop.open');
+
+    function uiLevel() {
+      const inProducts = !document.getElementById('productsView').classList.contains('hidden');
+      return (openLayers().length ? 1 : 0) + (inProducts ? 1 + navPath.length : 0);
+    }
+    function syncHistory() {
+      if (ignorePop) return;
+      const level = uiLevel();
+      while (historyDepth < level) history.pushState({ d: ++historyDepth }, '');
+      if (historyDepth > level) {
+        const extra = historyDepth - level;
+        historyDepth = level;
+        ignorePop = true;
+        history.go(-extra);
+      }
+    }
+    window.addEventListener('popstate', (e) => {
+      if (ignorePop) { ignorePop = false; syncHistory(); return; }
+      historyDepth = (e.state && e.state.d) || 0;
+      for (let i = 0; i < 10 && uiLevel() > historyDepth; i++) {
+        if (openLayers().length) openLayers().forEach(el => el.classList.remove('open'));
+        else if (navPath.length) { navPath.pop(); renderCatalog(); }
+        else goHome();
+      }
+    });
+    new MutationObserver(syncHistory).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 
     searchCat.addEventListener('input', renderCatalog);
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
