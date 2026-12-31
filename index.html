@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="images/logo.png" />
+  <link rel="apple-touch-icon" href="images/logo.png" />
   <title>DALILLAC | المتجر</title>
   <style>
     :root {
@@ -98,8 +100,8 @@
     .tile-art.theme-cash { background: linear-gradient(145deg, #111827 0%, #991b1b 100%); color: #fff; }
     .tile-art.theme-games { background: linear-gradient(145deg, #090b10 0%, #1e293b 55%, #dc2626 100%); color: #fff; }
 
-    .tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; border-radius: 14px; }
-    .tile-badge { position: absolute; top: 8px; left: 8px; background: rgba(9, 11, 16, 0.82); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); }
+    .tile-img { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; border-radius: 14px; }
+    .tile-badge { z-index: 2; position: absolute; top: 8px; left: 8px; background: rgba(9, 11, 16, 0.82); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); }
     .tile-mark { font-size: 20px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.15; word-break: break-word; }
     .tile-sub { font-size: 11px; font-weight: 800; opacity: 0.9; margin-top: 6px; }
     .tile-title { text-align: center; font-size: 14px; font-weight: 900; line-height: 1.35; }
@@ -186,6 +188,32 @@
     body.light .auth-shell { box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08); }
     body.light .topbar { border-bottom-width: 2px; }
     .banner h1 { width: 100%; text-align: center; }
+    .tile-icon { font-size: 46px; line-height: 1; margin-bottom: 10px; background: rgba(255,255,255,0.22); border-radius: 50%; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+    .theme-syriatel .tile-icon { background: rgba(153,27,27,0.1); }
+    .chat-card { position: absolute; z-index: 1; inset: 0; border-radius: 14px; padding: 12%; background: linear-gradient(145deg, #c4202f, #4a0912); }
+    .chat-frame { width: 100%; height: 100%; border: 3px solid #f3cf73; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+    .chat-frame svg { width: 46%; min-height: 0; }
+    .chat-frame b { color: #f3cf73; font-size: 15px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+    /* أيقونات دائرية ناعمة في صفحة المنتجات */
+    #catalogGrid .tile-art, #catalogGrid .tile-img, #catalogGrid .chat-card, #catalogGrid .chat-frame { border-radius: 50%; }
+    #catalogGrid .tile-art { border: 0; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16); }
+    .brand-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; }
+    /* ثلاث أيقونات في كل صف */
+    #catalogGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 780px) { #catalogGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    #catalogGrid > .msg { grid-column: 1 / -1; }
+    #catalogGrid .tile-card { padding: 6px; gap: 6px; border-radius: 14px; align-content: start; }
+    #catalogGrid .tile-art { padding: 6px; }
+    #catalogGrid .tile-title { font-size: 11.5px; overflow-wrap: anywhere; }
+    #catalogGrid .tile-footer { flex-direction: column; gap: 2px; font-size: 10.5px; }
+    #catalogGrid .tile-badge { font-size: 9px; padding: 2px 5px; top: 2px; left: 2px; }
+    #catalogGrid .tile-mark { font-size: 13px; }
+    #catalogGrid .tile-sub { font-size: 9px; }
+    #catalogGrid .tile-icon { width: 46px; height: 46px; font-size: 26px; margin-bottom: 4px; }
+    #catalogGrid .chat-card { padding: 8%; }
+    #catalogGrid .chat-frame { gap: 3px; border-width: 2px; }
+    #catalogGrid .chat-frame svg { width: 38%; }
+    #catalogGrid .chat-frame b { font-size: 9.5px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -194,6 +222,7 @@
     <div class="topbar-inner">
       <div class="right-group">
         <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">☰</button>
+        <img class="brand-logo" src="images/logo.png" alt="" />
         <div class="brand-pill">DALILLAC</div>
       </div>
       <div class="top-actions">
@@ -713,6 +742,20 @@
       return [];
     }
 
+    // أيقونة كل بطاقة حسب اسم القسم (رسومات عامة بدل ملفات الصور)
+    function detectIcon(label) {
+      const s = normalizeArabic(label);
+      const rules = [
+        [['فواتير', 'فاتوره'], '🧾'], [['جمله'], '📦'], [['وحدات'], '📱'],
+        [['ببجي', 'pubg'], '🎯'], [['فري فاير', 'free fire'], '🔥'],
+        [['العاب', 'game'], '🎮'], [['بطاقات', 'card'], '🎁'],
+        [['كاش', 'cash'], '💵'], [['انترنت', 'adsl'], '🌐'],
+        [['تطبيق', 'شات', 'لايف'], '💬'], [['mtn', 'سيريتل', 'سيرياتيل', 'syriatel', 'اتصالات'], '📶']
+      ];
+      const hit = rules.find(([words]) => words.some(w => s.includes(normalizeArabic(w))));
+      return hit ? hit[1] : '🛍️';
+    }
+
     function detectArtStyle(label) {
       const s = normalizeArabic(label);
       if (s.includes('mtn')) return { cls: 'theme-mtn', mark: 'MTN', sub: 'اتصالات' };
@@ -858,8 +901,9 @@
         return `
           <div class="tile-card" data-folder-idx="${idx}">
             <div class="tile-art ${art.cls}">
-              ${tileImg(label)}
+              ${appIcon(label) ? spriteTile(appIcon(label)) + tileImg(label) : chatTile(`${navPath.join(' ')} ${label}`, label) ? chatTile(`${navPath.join(' ')} ${label}`, label) + tileImg(label) : tileImg(label, artKey(label))}
               <span class="tile-badge">${count}</span>
+              <div class="tile-icon">${detectIcon(label)}</div>
               <div class="tile-mark">${escapeHtml(art.mark)}</div>
               <div class="tile-sub">${escapeHtml(art.sub)}</div>
             </div>
@@ -885,12 +929,82 @@
       return `<img class="tile-img" alt="" loading="lazy" src="${list[0]}" data-next="${list.slice(1).join('|')}" onerror="nextTileImg(this)">`;
     }
 
+    // الصورة الافتراضية حسب اسم القسم أو المنتج
+    function artKey(label) {
+      const s = normalizeArabic(label);
+      const rules = [
+        ['pubg', ['ببجي', 'pubg']], ['freefire', ['فري فاير', 'free fire']],
+        ['mtn', ['mtn', 'ام تي ان']], ['syriatel', ['سيريتل', 'سيرياتيل', 'syriatel']],
+        ['bills', ['فواتير', 'فاتورة']], ['cash', ['كاش', 'cash']], ['cards', ['بطاقات', 'card']],
+        ['games', ['العاب', 'game']], ['net', ['انترنت', 'adsl']], ['apps', ['تطبيق', 'شات', 'لايف']],
+        ['units', ['وحدات', 'رصيد', 'اتصالات']]
+      ];
+      const chatApps = [
+        ['koko', ['كوكو', 'koko']], ['yoyo', ['يويو', 'yoyo']], ['hami', ['هامي', 'hami']],
+        ['forfan', ['فورفن', 'فور فن', 'forfan', 'for fan']], ['bobo', ['بوبو', 'bobo']],
+        ['hiya', ['هيا شات', 'هياشات', 'hiya']], ['talktalk', ['تالك', 'talk talk', 'talktalk']],
+        ['haki', ['حاكي', 'haki']], ['ahlan', ['اهلا', 'ahlan']],
+        ['bigo', ['بيغو', 'بيجو', 'بيكو', 'bigo']], ['migo', ['ميغو', 'ميجو', 'ميكو', 'migo']]
+      ];
+      rules.unshift(...chatApps);
+      const hit = rules.find(([, words]) => words.some(w => s.includes(normalizeArabic(w))));
+      return 'art-' + (hit ? hit[0] : 'store');
+    }
+
+    // قالب تلقائي لبرامج الشات التي ليس لها صورة خاصة
+    // الأيقونات الحقيقية لبرامج الشات: الاسم ← ملف الصورة
+    const APP_ICONS = {"يوهو ستار":"app-100","هوبي ستار":"app-101","OUR TALK":"app-102","Wechill":"app-103","هالو ستار":"app-104","Baat Live":"app-106","ديكا شات":"app-107","سما شات":"app-109","يوكي شات":"app-110","Tayyb chat":"app-113","هابي العربي":"app-114","فن اب":"app-115","روح شات":"app-116","هوكي شات":"app-117","هارت لايف":"app-118","دولي لايف":"app-119","شباب شات":"app-120","كاراك شات":"app-121","Yula chat":"app-122","Nita":"app-123","OLOO":"app-124","Crush Live":"app-125","Moma live":"app-126","LeeSki":"app-127","Rixo Chat":"app-128","Mikoo":"app-130","Hayi chat":"app-131","We Party":"app-132","Shaghaf Chat":"app-134","Taya Chat":"app-135","Bulala":"app-136","Laika":"app-137","Ti live":"app-138","Yena":"app-139","وصلة شات":"app-200","فوفو شات":"app-201","جانكو شات":"app-203","اولاميت":"app-204","Olamet":"app-204","هوا شات":"app-205","7hz live":"app-208","HALLA CHAT":"app-209","سبارتي شات":"app-210","ايكو شات":"app-211","اريا شات":"app-212","ifun":"app-214","ستار ميكر":"app-215","هاي بارتي":"app-216","هلا مي":"app-217","بارتي هيرو":"app-218","ليام شات":"app-219","مازا شات":"app-220","SHILA CHAT":"app-222","YUDO CHAT":"app-223","boli chat":"app-224","بوا لايف":"app-225","Pawa":"app-225","سايا لايكي":"app-226","يامي ستار":"app-227","SAADA CHAT":"app-228","Hayuki chat":"app-229","HATI":"app-231","بوتا لايف":"app-232","waaw Chat":"app-233","صدفة شات":"app-234","واكي ستار":"app-235","نوي لايف":"app-236","بوكيت شات":"app-237","ازال لايف":"app-300","بارتي ستار":"app-301","اووهلا شات":"app-302","اوهلا شات":"app-302","بييلا شات":"app-304","Beela":"app-304","بينمو شات":"app-305","Up Live":"app-306","اب لايف":"app-306","ليت شات":"app-307","ميكو لايف":"app-308","MICO":"app-308","مرحبا شات":"app-309","MR7BA":"app-309","فانسي لايف":"app-310","Fancy":"app-310","سوبر لايف":"app-311","وياك لايف":"app-312","Wyak":"app-312","سول شات":"app-313","Yabi":"app-314","صبا شات":"app-315","تادا شات":"app-316","ديتو لايف":"app-317","Ditto":"app-317","واهو شات":"app-318","Waho":"app-318","وناسة":"app-319","GIMME LIVE":"app-320","ليلا شات":"app-321","Layla":"app-321","VECO CHAT":"app-322","YAAHLAN":"app-323","ياهلا شات":"app-323","ويجو شات":"app-324","Wego":"app-324","نبض لايف":"app-325","SUGO":"app-327","سوغو":"app-327","سوجو":"app-327","سلام شات":"app-328","Habi Chat":"app-329","هابي شات":"app-329","HIPLAY":"app-330","AMAR CHAT":"app-331","عمر شات":"app-331","تانجو لايف":"app-333","Tango":"app-333","Top voice":"app-334","Higo Live":"app-335","Rostar":"app-336","OPA LIVE":"app-337","MOLI STAR":"app-338","مجلس شات":"app-339","لايت شات":"app-400","كوكو لايف":"app-401","Koko":"app-401","Cocco":"app-401","تاكا":"app-402","لاما شات":"app-403","أب فن":"app-404","Up Fun":"app-404","حاكي شات":"app-405","Haki":"app-405","هيا شات":"app-406","Hiya":"app-406","لامي شات":"app-407","LaMi":"app-407","ليغو لايف":"app-408","تالك تالك":"app-409","Talk Talk":"app-409","SO MATCH":"app-410","SO MSTCH":"app-410","مانجو لايف":"app-411","فيلا شات":"app-412","Vilog":"app-412","زار شات":"app-413","يو بارتي":"app-414","سول ستار":"app-415","هامي بارتي":"app-416","Hami Party":"app-416","اهلن شات":"app-417","اهلا لايف":"app-417","اهلا شات":"app-417","Ahlan":"app-417","سويو":"app-418","SOYO":"app-418","Sahra Chat":"app-419","سهرة شات":"app-419","دانا شات":"app-420","بوبو لايف":"app-421","Bobo Live":"app-421","Poppo":"app-421","ميغو لايف":"app-422","ميجو لايف":"app-422","Migo":"app-422","بوبو شات":"app-423","يوبي":"app-424","Yobi":"app-424","زينا لايف":"app-425","يوهو شات":"app-426","YoHo":"app-426","يويو شات":"app-427","يويو لايف":"app-427","YoYo":"app-427","فور فن شات":"app-428","فورفن":"app-428","ForFan":"app-428","توب توب":"app-429","يووي":"app-430","Yooy":"app-430","لايكي":"app-431","Likee":"app-431","بيغو لايف":"app-432","بيجو لايف":"app-432","Bigo":"app-432","كيو لايف":"app-433","Kiyo":"app-433","تامي":"app-434","Tami":"app-434","هوني جار":"app-435","سول شيل":"app-436","Chamet":"app-437","شاميت":"app-437","imo":"app-438","ايمو":"app-438","ايومي شات":"app-439","facebook":"x-44ae91a800","فيس بوك":"x-44ae91a800","فيسبوك":"x-44ae91a800","instagram":"x-44ae91a801","انستغرام":"x-44ae91a801","انستقرام":"x-44ae91a801","انستجرام":"x-44ae91a801","tiktok":"x-44ae91a802","تيك توك":"x-44ae91a802","youtube":"x-44ae91a803","يوتيوب":"x-44ae91a803","twitter":"x-44ae91a804","تويتر":"x-44ae91a804","snapchat":"x-44ae91a805","سناب شات":"x-44ae91a805","iptv":"x-5a6169f500","التلفزيون الرقمي":"x-5a6169f500","VAR":"x-5a6169f500","apple":"x-a83a366b00","ابل":"x-a83a366b00","roblox":"x-a83a366b01","روبلوكس":"x-a83a366b01","playstation":"x-a83a366b02","بلايستيشن":"x-a83a366b02","بلاي ستيشن":"x-a83a366b02","steam":"x-a83a366b03","ستيم":"x-a83a366b03","razer":"x-a83a366b04","ريزر":"x-a83a366b04","binance":"x-a83a366b05","بينانس":"x-a83a366b05","بطاقات ببجي":"x-a83a366b06","بطاقات فري فير":"x-a83a366b07","بطاقات فري فاير":"x-a83a366b07","google play":"x-a83a366b08","جوجل بلاي":"x-a83a366b08","غوغل بلاي":"x-a83a366b08","walmart":"x-a83a366b09","amazon":"x-a83a366b10","امازون":"x-a83a366b10","xbox":"x-a83a366b11","اكس بوكس":"x-a83a366b11","nintendo":"x-a83a366b12","نينتندو":"x-a83a366b12","netflix":"x-a83a366b13","نتفلكس":"x-a83a366b13","نتفليكس":"x-a83a366b13","FC 24":"x-a83a366b14","FC™ 24":"x-a83a366b14","FC 26":"x-a83a366b15","FC™ 26":"x-a83a366b15","minecraft":"x-a83a366b16","ماين كرافت":"x-a83a366b16","فري فير":"x-be2b165801","فري فاير":"x-be2b165801","free fire":"x-be2b165801","جواكر":"x-be2b165802","jawaker":"x-be2b165802","yalla ludo":"x-be2b165803","يلا لودو":"x-be2b165803","ball pool":"x-be2b165804","8 ball":"x-be2b165804","بلياردو":"x-be2b165804","تربيعة":"x-be2b165805","blood strike":"x-be2b165806","بلود سترايك":"x-be2b165806","football master":"x-be2b165807","lords mobile":"x-be2b165808","لوردس موبايل":"x-be2b165808","انتقام السلاطين":"x-be2b165809","ace racer":"x-be2b165810","mobile legends":"x-be2b165811","موبايل ليجند":"x-be2b165811","acecraft":"x-be2b165812","asphalt":"x-be2b165813","اسفلت":"x-be2b165813","genshin":"x-be2b165814","جينشين":"x-be2b165814","arena breakout":"x-be2b165815","undawn":"x-be2b165816","delta force":"x-be2b165817","دلتا فورس":"x-be2b165817","marvel rivals":"x-be2b165818","whiteout":"x-be2b165819","farlight":"x-be2b165820","فارلايت":"x-be2b165820","كاش سيريتل":"x-415fea3800","سيريتل كاش":"x-415fea3800","كاش mtn":"x-415fea3803","mtn كاش":"x-415fea3803","كاش موبايل":"x-415fea3803","الاصدقاء":"x-1812376700","اصدقاء":"x-1812376700"};
+    function appIcon(label) {
+      const clean = t => normalizeArabic(t).replace(/[\u064B-\u0652\u0640]/g, '');
+      const spaced = clean(label);
+      const joined = spaced.replace(/\s+/g, '');
+      let best = '', len = 0;
+      for (const [name, file] of Object.entries(APP_ICONS)) {
+        const key = clean(name);
+        const hit = /^[a-z0-9 ]+$/.test(key)
+          ? new RegExp(`(^|[^a-z0-9])${key.replace(/ /g, '\\s*')}($|[^a-z0-9])`).test(spaced)
+          : joined.includes(key.replace(/\s+/g, ''));
+        if (hit && key.length > len) { best = file; len = key.length; }
+      }
+      return best;
+    }
+
+    // كل الأيقونات مجموعة في صورة واحدة images/apps.jpg
+    const APP_ORDER = ['app-100', 'app-101', 'app-102', 'app-103', 'app-104', 'app-106', 'app-107', 'app-109', 'app-110', 'app-113', 'app-114', 'app-115', 'app-116', 'app-117', 'app-118', 'app-119', 'app-120', 'app-121', 'app-122', 'app-123', 'app-124', 'app-125', 'app-126', 'app-127', 'app-128', 'app-130', 'app-131', 'app-132', 'app-134', 'app-135', 'app-136', 'app-137', 'app-138', 'app-139', 'app-200', 'app-201', 'app-203', 'app-204', 'app-205', 'app-208', 'app-209', 'app-210', 'app-211', 'app-212', 'app-214', 'app-215', 'app-216', 'app-217', 'app-218', 'app-219', 'app-220', 'app-222', 'app-223', 'app-224', 'app-225', 'app-226', 'app-227', 'app-228', 'app-229', 'app-231', 'app-232', 'app-233', 'app-234', 'app-235', 'app-236', 'app-237', 'app-300', 'app-301', 'app-302', 'app-304', 'app-305', 'app-306', 'app-307', 'app-308', 'app-309', 'app-310', 'app-311', 'app-312', 'app-313', 'app-314', 'app-315', 'app-316', 'app-317', 'app-318', 'app-319', 'app-320', 'app-321', 'app-322', 'app-323', 'app-324', 'app-325', 'app-327', 'app-328', 'app-329', 'app-330', 'app-331', 'app-333', 'app-334', 'app-335', 'app-336', 'app-337', 'app-338', 'app-339', 'app-400', 'app-401', 'app-402', 'app-403', 'app-404', 'app-405', 'app-406', 'app-407', 'app-408', 'app-409', 'app-410', 'app-411', 'app-412', 'app-413', 'app-414', 'app-415', 'app-416', 'app-417', 'app-418', 'app-419', 'app-420', 'app-421', 'app-422', 'app-423', 'app-424', 'app-425', 'app-426', 'app-427', 'app-428', 'app-429', 'app-430', 'app-431', 'app-432', 'app-433', 'app-434', 'app-435', 'app-436', 'app-437', 'app-438', 'app-439', 'x-44ae91a800', 'x-44ae91a801', 'x-44ae91a802', 'x-44ae91a803', 'x-44ae91a804', 'x-44ae91a805', 'x-5a6169f500', 'x-a83a366b00', 'x-a83a366b01', 'x-a83a366b02', 'x-a83a366b03', 'x-a83a366b04', 'x-a83a366b05', 'x-a83a366b06', 'x-a83a366b07', 'x-a83a366b08', 'x-a83a366b09', 'x-a83a366b10', 'x-a83a366b11', 'x-a83a366b12', 'x-a83a366b13', 'x-a83a366b14', 'x-a83a366b15', 'x-a83a366b16', 'x-be2b165801', 'x-be2b165802', 'x-be2b165803', 'x-be2b165804', 'x-be2b165805', 'x-be2b165806', 'x-be2b165807', 'x-be2b165808', 'x-be2b165809', 'x-be2b165810', 'x-be2b165811', 'x-be2b165812', 'x-be2b165813', 'x-be2b165814', 'x-be2b165815', 'x-be2b165816', 'x-be2b165817', 'x-be2b165818', 'x-be2b165819', 'x-be2b165820', 'x-415fea3800', 'x-415fea3803', 'x-1812376700'];
+    function spriteTile(name) {
+      const i = APP_ORDER.indexOf(name);
+      const x = (i % 12) / 11 * 100, y = Math.floor(i / 12) / 15 * 100;
+      return `<div class="tile-img" style="background-image:url(images/apps.jpg);background-size:1200% 1600%;background-position:${x}% ${y}%"></div>`;
+    }
+
+    function chatTile(context, title) {
+      const s = normalizeArabic(context);
+      const isChat = ['شات', 'لايف', 'دردشه', 'تطبيق', 'برامج', 'بارتي', 'chat', 'live', 'party']
+        .some(w => s.includes(normalizeArabic(w)));
+      if (!isChat || !['art-apps', 'art-store'].includes(artKey(title))) return '';
+      return `<div class="chat-card"><div class="chat-frame">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#f3cf73" stroke-width="3.5" stroke-linecap="round">
+        <rect x="24" y="8" width="16" height="30" rx="8" fill="#f3cf73"/><path d="M16 30c0 21 32 21 32 0M32 46v9M22 56h20M6 22v12M58 22v12"/></g></svg>
+        <b>${escapeHtml(title)}</b></div></div>`;
+    }
+
     window.nextTileImg = function(img) {
       const rest = (img.dataset.next || '').split('|').filter(Boolean);
       if (!rest.length) { img.remove(); return; }
       img.dataset.next = rest.slice(1).join('|');
       img.src = rest[0];
     };
+
+    function productArt(p) {
+      const context = `${p.fullPath || ''} ${p.name || ''}`;
+      const icon = appIcon(context);
+      if (icon) return spriteTile(icon) + tileImg(p.id);
+      const segs = splitPath(p);
+      const parent = segs.length > 1 ? segs[segs.length - 2] : '';
+      const title = parent && !/برامج|تطبيقات/.test(parent) ? parent : (p.name || '');
+      const card = artKey(context) === 'art-apps' || artKey(context) === 'art-store' ? chatTile(context, title) : '';
+      return card ? card + tileImg(p.id) : tileImg(p.id, segs.slice(-2)[0], artKey(context));
+    }
 
     function renderProductTile(p) {
       const available = p.is_available !== false;
@@ -899,8 +1013,9 @@
       return `
         <div class="tile-card" data-prod-id="${escapeHtml(String(p.id))}">
           <div class="tile-art ${art.cls}">
-            ${tileImg(p.id, splitPath(p).slice(-2)[0])}
+            ${productArt(p)}
             <span class="tile-badge">#${escapeHtml(String(p.id))}</span>
+            <div class="tile-icon">${detectIcon(`${p.fullPath || ''} ${p.name || ''}`)}</div>
             <div class="tile-mark">${escapeHtml(formatPrice(price))}</div>
             <div class="tile-sub">${escapeHtml(art.sub)}</div>
           </div>
