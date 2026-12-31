@@ -74,6 +74,42 @@
       color: #166534;
       border-color: #16a34a;
     }
+    /* عرض مناسب للموبايل */
+    .wrap > * { min-width: 0; }
+    @media (max-width: 760px) {
+      body { padding: 8px; }
+      .wrap { gap: 10px; }
+      .card { padding: 10px; }
+      h2 { font-size: 15px; margin-bottom: 8px; }
+      .row { grid-template-columns: 1fr; gap: 6px; }
+      input { font-size: 13px; padding: 8px 10px; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      table { margin-top: 8px; font-size: 12px; }
+      tr { border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px; margin-bottom: 8px; }
+      td { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); overflow-wrap: anywhere; }
+      td:last-child { border-bottom: 0; }
+      td::before { color: var(--muted); font-weight: 700; white-space: nowrap; }
+      td[colspan] { justify-content: center; }
+      td[colspan]::before { content: none !important; }
+      .mini-input { width: 140px; }
+      td[dir="ltr"] { direction: rtl; }
+      #requestsBody td:nth-child(1)::before { content: "العميل"; }
+      #requestsBody td:nth-child(2)::before { content: "الهاتف"; }
+      #requestsBody td:nth-child(3)::before { content: "المبلغ"; }
+      #requestsBody td:nth-child(4)::before { content: "الوسيلة"; }
+      #requestsBody td:nth-child(5)::before { content: "الحالة"; }
+      #requestsBody td:nth-child(6)::before { content: "إجراء"; }
+      #customersBody td:nth-child(1)::before { content: "الاسم"; }
+      #customersBody td:nth-child(2)::before { content: "التوثيق"; }
+      #customersBody td:nth-child(3)::before { content: "الهاتف"; }
+      #customersBody td:nth-child(4)::before { content: "Gmail"; }
+      #customersBody td:nth-child(5)::before { content: "الربح %"; }
+      #customersBody td:nth-child(6)::before { content: "كلمة المرور"; }
+      #customersBody td:nth-child(7)::before { content: "الرصيد"; }
+      #customersBody td:nth-child(8)::before { content: "المبلغ"; }
+      #customersBody td:nth-child(9)::before { content: "إجراءات"; }
+    }
   </style>
 </head>
 <body>
