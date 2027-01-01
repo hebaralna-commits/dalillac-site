@@ -1779,11 +1779,12 @@
       const card = (attr, label, sub) => `<div class="tile-card" role="button" tabindex="0" ${attr}>
         <div class="tile-art theme-red" style="position:relative"><div class="tile-mark">📶</div>${netLogo(label)}</div>
         <div class="tile-title">${escapeHtml(label)}${sub ? '<br>' + escapeHtml(sub) : ''}</div></div>`;
-      const NAMES = ['ليزر','آية','زاد','تكامل','آينت','سوا','يارا','فيو','ليما','لاين نت','الجمعية','سما نت','أمنية','ناس','MTS','دنيا','برونت','رن نت','هايبر','أمواج','MTN','بطاقات','هاي فاي'];
+      const NAMES = ['ليزر','آية','زاد','تكامل','آينت','سوا','يارا','فيو','ليما','لاين نت','الجمعية','سما نت','أمنية','ناس','دنيا','MTS','برونت','رن نت','هايبر','أمواج','MTN','بطاقات','هاي فاي'];
       if (!depth) {
         const have = new Set(netFolders.map(netLogo));
         netFolders.push(...NAMES.filter(n => !have.has(netLogo(n))));
       } else if (!here.length) setMsg(netEl('netMsg'), 'لا توجد باقات لهذا المزود حالياً.');
+      if (!depth) { const order = NAMES.map(netLogo); netFolders.sort((x, y) => order.indexOf(netLogo(x)) - order.indexOf(netLogo(y))); }
       netEl('netGrid').innerHTML = netFolders.map((f, i) => card(`data-folder="${i}"`, f)).join('') +
         here.filter(p => p.segs.length === depth).map(p => card(`data-id="${escapeHtml(p.id)}"`, p.name, formatPrice(p.price) + ' ل.س')).join('');
     }
