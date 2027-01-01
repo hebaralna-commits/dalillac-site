@@ -308,7 +308,6 @@
       <div class="home-grid">
         <button class="home-card" type="button" onclick="openAccountModal()"><span>👤</span>معلومات الحساب</button>
         <button class="home-card" type="button" onclick="drawerAction('topup')"><span>💰</span>شحن رصيد</button>
-        <button class="home-card" type="button" onclick="goNet()"><span>📶</span>الإنترنت</button>
         <button class="home-card" type="button" onclick="goProducts()"><span>🏷️</span>المنتجات</button>
         <button class="home-card" type="button" onclick="openRecordsModal('payments')"><span>💳</span>دفعاتي</button>
         <button class="home-card" type="button" onclick="openRecordsModal('orders')"><span>🧾</span>طلباتي</button>
@@ -1780,10 +1779,15 @@
       const card = (attr, label, sub) => `<div class="tile-card" role="button" tabindex="0" ${attr}>
         <div class="tile-art theme-red" style="position:relative"><div class="tile-mark">📶</div>${netLogo(label)}</div>
         <div class="tile-title">${escapeHtml(label)}${sub ? '<br>' + escapeHtml(sub) : ''}</div></div>`;
+      const NAMES = ['ليزر','آية','زاد','تكامل','آينت','سوا','يارا','فيو','ليما','لاين نت','الجمعية','سما نت','أمنية','ناس','MTS','دنيا','برونت','رن نت','هايبر','أمواج','MTN','بطاقات','هاي فاي'];
+      if (!depth) {
+        const have = new Set(netFolders.map(netLogo));
+        netFolders.push(...NAMES.filter(n => !have.has(netLogo(n))));
+      } else if (!here.length) setMsg(netEl('netMsg'), 'لا توجد باقات لهذا المزود حالياً.');
       netEl('netGrid').innerHTML = netFolders.map((f, i) => card(`data-folder="${i}"`, f)).join('') +
         here.filter(p => p.segs.length === depth).map(p => card(`data-id="${escapeHtml(p.id)}"`, p.name, formatPrice(p.price) + ' ل.س')).join('');
     }
-    function netBack() { if (netPath.length) { netPath.pop(); renderNet(); } else goHome(); }
+    function netBack() { if (netPath.length) { netPath.pop(); setMsg(netEl('netMsg'), ''); renderNet(); } else goProducts(); }
     function netQty() { const q = netEl('netForm').querySelector('[name="quantity"]'); return q ? Number(q.value) || 0 : 1; }
     function netShowPrice() { netEl('netPrice').textContent = 'السعر: ' + formatPrice(netCurrent.price * netQty()) + ' ل.س'; }
     netEl('netGrid').addEventListener('click', e => {
@@ -1810,6 +1814,15 @@
         verifyAndRefresh(s.phone, s.password, true).catch(() => {});
       } catch (err) { setMsg(msg, 'انقطع الاتصال. راجع «طلباتي» قبل إعادة الإرسال.', 'err'); }
     });
+
+    // بطاقة الإنترنت داخل المنتجات
+    const renderCatalogBase = renderCatalog;
+    renderCatalog = function () {
+      renderCatalogBase();
+      if (navPath.length || searchCat.value.trim()) return;
+      catalogGrid.insertAdjacentHTML('afterbegin', `<div class="tile-card" role="button" tabindex="0" onclick="goNet()">
+        <div class="tile-art theme-red"><div class="tile-icon">📶</div></div><div class="tile-title">الإنترنت</div></div>`);
+    };
 
     // ===== زر الرجوع في الموبايل =====
     let historyDepth = (history.state && history.state.d) || 0;
