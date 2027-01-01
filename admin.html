@@ -144,6 +144,15 @@
     </div>
 
     <div class="card">
+      <h2>طلبات الإنترنت <span id="netCount"></span></h2>
+      <div id="netStatus" class="status"></div>
+      <div style="overflow-x:auto;"><table>
+        <thead><tr><th>العميل</th><th>الهاتف</th><th>الباقة</th><th>البيانات</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody id="netBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
       <h2>إضافة عميل جديد</h2>
       <form id="addCustomerForm" class="row" autocomplete="off">
         <input id="custName" name="dalillac_new_name" type="text" placeholder="(مثال : احمد علي محمود)" autocomplete="off" required />
@@ -575,6 +584,51 @@
     clearNewCustomerForm();
     window.addEventListener('DOMContentLoaded', () => setTimeout(clearNewCustomerForm, 120));
     syncFromSheet();
+  // ===== طلبات الإنترنت =====
+    let netSeen = null, netAudio = null;
+    const netNode = id => document.getElementById(id);
+    document.addEventListener('click', () => { netAudio = netAudio || new AudioContext(); netAudio.resume(); });
+    function netBeep() {
+      if (!netAudio) return;
+      const o = netAudio.createOscillator();
+      o.frequency.value = 880; o.connect(netAudio.destination);
+      o.start(); o.stop(netAudio.currentTime + 0.5);
+    }
+    async function loadNet() {
+      if (!getToken()) return;
+      try {
+        const d = await apiPost({ action: 'net_pending' });
+        if (!d.ok) return setStatus(netNode('netStatus'), d.error, 'err');
+        const pending = d.orders.filter(o => o.status === 'pending');
+        if (netSeen && pending.some(o => !netSeen.has(o.id))) netBeep();
+        netSeen = new Set(pending.map(o => o.id));
+        netNode('netCount').textContent = pending.length ? '(' + pending.length + ' بانتظارك)' : '';
+        document.title = (pending.length ? '(' + pending.length + ') ' : '') + 'لوحة المدير';
+        const rows = [...pending, ...d.orders.filter(o => o.status !== 'pending').slice(0, 20)];
+        netNode('netBody').innerHTML = rows.map(o => `<tr>
+          <td>${escapeHtml(o.name)}</td><td dir="ltr">${escapeHtml(formatDisplayPhone(o.phone))}</td>
+          <td>${escapeHtml(String(o.ref).replace('NET | ', ''))}</td><td>${escapeHtml(o.method || o.note || '')}</td>
+          <td>${Number(o.amount).toLocaleString('en-US')}</td>
+          <td>${o.status === 'pending' ? 'بانتظارك' : o.status === 'completed' ? 'تم' : 'مرفوض'}</td>
+          <td>${o.status === 'pending' ? `<div class="actions">
+            <button class="green" type="button" onclick="resolveNet('${escapeHtml(o.id)}','completed')">تم</button>
+            <button class="red" type="button" onclick="resolveNet('${escapeHtml(o.id)}','rejected')">رفض</button></div>` : '—'}</td></tr>`).join('')
+          || '<tr><td colspan="7">لا توجد طلبات</td></tr>';
+        setStatus(netNode('netStatus'), '');
+      } catch (err) { setStatus(netNode('netStatus'), 'خطأ في الاتصال: ' + err.message, 'err'); }
+    }
+    window.resolveNet = async function(id, decision) {
+      if (!confirm(decision === 'completed' ? 'تأكيد تنفيذ الطلب؟' : 'رفض الطلب وإعادة الرصيد؟')) return;
+      try {
+        const d = await apiPost({ action: 'net_resolve', id, decision });
+        if (!d.ok) alert(d.error);
+      } catch (err) { alert('انقطع الاتصال: ' + err.message); }
+      await loadNet();
+      syncFromSheet();
+    };
+    document.getElementById('syncBtn').addEventListener('click', loadNet);
+    setInterval(loadNet, 30000);
+    loadNet();
   </script>
 </body>
 </html>
