@@ -1543,7 +1543,7 @@
     function unitProducts(network) {
       // سيريتل: المنتج 8 هو الشغال عبر الـ API حتى لو ظاهر "غير متاح"
       if (network === 'syriatel') {
-        const main = providerProductsCache.filter(p => String(p.id) === '8');
+        const main = providerProductsCache.filter(p => String(p.id) === '1536');
         if (main.length) return main;
       }
       const has = (t, words) => words.some(w => t.includes(normalizeArabic(w)));
