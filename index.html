@@ -1541,6 +1541,11 @@
     }
 
     function unitProducts(network) {
+      // سيريتل: المنتج 8 هو الشغال عبر الـ API حتى لو ظاهر "غير متاح"
+      if (network === 'syriatel') {
+        const main = providerProductsCache.filter(p => String(p.id) === '8');
+        if (main.length) return main;
+      }
       const has = (t, words) => words.some(w => t.includes(normalizeArabic(w)));
       return providerProductsCache.filter(p => {
         const t = normalizeArabic(`${p.name || ''} ${p.fullPath || ''}`);
@@ -1610,7 +1615,8 @@
       transferNumber.value = '';
       renderTransferTiers();
       transferModal.classList.add('open');
-      if (!providerProductsCache.length) await loadProviderProducts(true);
+      await loadProviderProducts(true);
+      if (transferNumber.value) renderTransferTiers();
     });
     document.getElementById('closeTransferBtn').addEventListener('click', () => transferModal.classList.remove('open'));
     document.getElementById('cancelTopupBtn').addEventListener('click', () => topupModal.classList.remove('open'));
