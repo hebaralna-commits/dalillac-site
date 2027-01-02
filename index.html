@@ -738,6 +738,11 @@
       return normalizeArabic(prod.name || '').includes('جملة وحدات سيريتل');
     }
 
+    // المربع الذهبي يبيع بسعر المزود بدون نسبة الربح
+    function atProviderPrice(p) {
+      return { ...p, final_price: p.provider_price, price: p.provider_price, noProfit: true };
+    }
+
     function getUnitRate(p) {
       const raw = p?.final_price ?? p?.provider_price ?? p?.price ?? '';
       const num = parseDecimal(raw);
@@ -1326,10 +1331,11 @@
       orderAmountEl.value = bal > 0 ? (billTotal(bal) ?? '') : '';
     });
 
-    window.openOrderForProviderProduct = function(productId) {
+    window.openOrderForProviderProduct = function(productId, noProfit) {
       if (!loadSession()) return;
-      const prod = providerProductsCache.find(p => String(p.id) === String(productId));
-      if (!prod) return;
+      const found = providerProductsCache.find(p => String(p.id) === String(productId));
+      if (!found) return;
+      const prod = noProfit === true ? atProviderPrice(found) : found;
       selectedProviderProduct = prod;
       document.getElementById('orderService').value = prod.name || `منتج #${prod.id}`;
       billConfig = getBillConfig(prod);
@@ -1583,7 +1589,7 @@
       }
       const label = network === 'mtn' ? 'MTN' : 'سيريتل';
       if (num.length < 10) { setMsg(transferInfo, `${label}: أكمل الرقم (10 خانات).`); return; }
-      unitProducts(network).forEach(prod => {
+      unitProducts(network).map(atProviderPrice).forEach(prod => {
         const hasQty = hasQuantityField(prod);
         getProductTiers(prod).forEach((text, tier) => {
           const plain = hasQty && text === tier;
@@ -1603,7 +1609,7 @@
       const num = transferNumber.value;
       if (!opt) return;
       transferModal.classList.remove('open');
-      openOrderForProviderProduct(opt.prod.id);
+      openOrderForProviderProduct(opt.prod.id, true);
       orderNumberEl.value = num;
       orderTierSelect.value = opt.tier;
       updateOrderPriceFromTier();
@@ -1688,6 +1694,7 @@
         if (selectedProviderProduct) {
           payload.provider_product_id = String(selectedProviderProduct.id);
           payload.provider_info = providerInfo;
+          if (selectedProviderProduct.noProfit) payload.source = 'transfer';
         }
         const res = await postApi(payload);
         if (!res || !res.ok) { setMsg(orderMsg, (res && res.error) || 'تعذر إرسال الطلب.', 'err'); return; }
