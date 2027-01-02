@@ -110,6 +110,26 @@
       #customersBody td:nth-child(8)::before { content: "المبلغ"; }
       #customersBody td:nth-child(9)::before { content: "إجراءات"; }
     }
+    /* أزرار الأقسام */
+    .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tabs button { min-height: 72px; font-size: 15px; background: #fff; color: var(--text); border: 1px solid var(--border); border-top: 3px solid var(--red); }
+    .tabs button.active { background: var(--red); color: #fff; }
+    .tab-badge { display: inline-block; min-width: 22px; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; }
+    .tab-badge:empty { display: none; }
+    .panel.hidden, #formStatus:empty { display: none; }
+    @media (max-width: 760px) {
+      .tabs { gap: 8px; }
+      .tabs button { font-size: 13px; }
+      #netBody td:nth-child(1)::before { content: "العميل"; }
+      #netBody td:nth-child(2)::before { content: "الهاتف"; }
+      #netBody td:nth-child(3)::before { content: "الباقة"; }
+      #netBody td:nth-child(4)::before { content: "البيانات"; }
+      #netBody td:nth-child(5)::before { content: "المبلغ"; }
+      #netBody td:nth-child(6)::before { content: "الحالة"; }
+      #netBody td:nth-child(7)::before { content: "إجراءات"; }
+    }
+    .refresh { min-height: 50px; font-size: 16px; }
+    .refresh:disabled { opacity: .6; }
   </style>
 </head>
 <body>
@@ -124,7 +144,16 @@
       <div id="connStatus" class="status">جاهز للمزامنة</div>
     </div>
 
-    <div class="card">
+    <nav class="tabs">
+      <button type="button" data-panel="panelTopups">طلبات إضافة الرصيد<span id="topupBadge" class="tab-badge"></span></button>
+      <button type="button" data-panel="panelNet">طلبات الإنترنت<span id="netBadge" class="tab-badge"></span></button>
+      <button type="button" data-panel="panelAdd">إضافة عميل جديد</button>
+      <button type="button" data-panel="panelCustomers">قائمة العملاء والأرصدة</button>
+    </nav>
+    <button id="refreshBtn" class="green refresh" type="button">🔄 تحديث</button>
+    <div id="formStatus" class="status"></div>
+
+    <div id="panelTopups" class="card panel hidden">
       <h2>طلبات إضافة الرصيد الواردة من المتجر</h2>
       <div style="overflow-x:auto;">
         <table>
@@ -143,7 +172,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div id="panelNet" class="card panel hidden">
       <h2>طلبات الإنترنت <span id="netCount"></span></h2>
       <div id="netStatus" class="status"></div>
       <div style="overflow-x:auto;"><table>
@@ -152,7 +181,7 @@
       </table></div>
     </div>
 
-    <div class="card">
+    <div id="panelAdd" class="card panel hidden">
       <h2>إضافة عميل جديد</h2>
       <form id="addCustomerForm" class="row" autocomplete="off">
         <input id="custName" name="dalillac_new_name" type="text" placeholder="(مثال : احمد علي محمود)" autocomplete="off" required />
@@ -162,10 +191,9 @@
         <input id="custProfit" name="dalillac_new_profit" type="number" min="0" max="500" step="0.5" placeholder="نسبة الربح % (مثال: 5)" autocomplete="off" />
         <button class="red" type="submit">+ إضافة عميل</button>
       </form>
-      <div id="formStatus" class="status"></div>
     </div>
 
-    <div class="card">
+    <div id="panelCustomers" class="card panel hidden">
       <h2>قائمة العملاء والأرصدة ونسب الربح وكلمات المرور</h2>
       <div class="row">
         <input id="searchInput" type="search" placeholder="بحث بالاسم أو الرقم أو Gmail..." />
@@ -289,6 +317,8 @@
     }
 
     function renderRequests() {
+      document.getElementById('topupBadge').textContent =
+        topupRequests.filter(r => (r.status || 'pending') === 'pending').length || '';
       requestsBodyEl.innerHTML = topupRequests.map(r => {
         const st = r.status || 'pending';
         const label = st === 'approved' ? 'معتمد' : (st === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة');
@@ -576,6 +606,13 @@
     };
 
     document.getElementById('syncBtn').addEventListener('click', syncFromSheet);
+    document.querySelector('.tabs').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.id !== btn.dataset.panel));
+      setStatus(formStatusEl, '');
+    });
     searchInputEl.addEventListener('input', renderCustomers);
 
     apiUrlEl.value = DEFAULT_API_URL;
@@ -602,6 +639,7 @@
         const pending = d.orders.filter(o => o.status === 'pending');
         if (netSeen && pending.some(o => !netSeen.has(o.id))) netBeep();
         netSeen = new Set(pending.map(o => o.id));
+        netNode('netBadge').textContent = pending.length || '';
         netNode('netCount').textContent = pending.length ? '(' + pending.length + ' بانتظارك)' : '';
         document.title = (pending.length ? '(' + pending.length + ') ' : '') + 'لوحة المدير';
         const rows = [...pending, ...d.orders.filter(o => o.status !== 'pending').slice(0, 20)];
@@ -627,6 +665,14 @@
       syncFromSheet();
     };
     document.getElementById('syncBtn').addEventListener('click', loadNet);
+    netNode('refreshBtn').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true; btn.textContent = 'جاري التحديث...';
+      await Promise.all([syncFromSheet(), loadNet()]);
+      const failed = connStatusEl.classList.contains('err');
+      setStatus(formStatusEl, failed ? connStatusEl.textContent : 'تم التحديث ✓', failed ? 'err' : 'ok');
+      btn.disabled = false; btn.textContent = '🔄 تحديث';
+    });
     setInterval(loadNet, 30000);
     loadNet();
   </script>
